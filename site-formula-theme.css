@@ -1,0 +1,168 @@
+/*
+ * 与学校网站 211.69.231.17:8787 一致的公式、英文与图注版式。
+ * KaTeX 资源来自该校网站 /vendor/katex.css、/vendor/katex.js 及配套字体。
+ */
+:root {
+  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  font-synthesis: none;
+}
+
+.prose,
+.lesson-body {
+  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+/* 学校网站公式块：左右等宽编号槽，中间公式独立居中并可横向滚动 */
+.lesson-body .formula-block {
+  --formula-number-space: 3.8rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--formula-number-space) minmax(0, 1fr) var(--formula-number-space);
+  column-gap: .4rem;
+  align-items: center;
+  margin: 1.5rem 0;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.lesson-body .formula-block > .formula-math {
+  grid-column: 2;
+  justify-self: center;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  scrollbar-width: thin;
+}
+
+.lesson-body .formula-block > .formula-math .katex-display {
+  margin: 0;
+}
+
+.lesson-body .formula-block > .formula-number {
+  grid-column: 3;
+  align-self: center;
+  justify-self: stretch;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 无编号与教材原始公式图片也使用相同的三栏几何中心 */
+.lesson-body .formula-block.solo,
+.lesson-body .formula-block:not(:has(.formula-number)) {
+  grid-template-columns: var(--formula-number-space) minmax(0, 1fr) var(--formula-number-space);
+  column-gap: 0;
+}
+
+.lesson-body .formula-block.solo > .formula-math,
+.lesson-body .formula-block:not(:has(.formula-number)) > .formula-math,
+.lesson-body .formula-block > .formula-block-image {
+  grid-column: 2;
+  justify-self: center;
+}
+
+.lesson-body .formula-block > .formula-block-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(48vh, 430px);
+  margin: 0 auto;
+  padding: 8px 2px;
+  object-fit: contain;
+}
+
+.lesson-body .formula-block .formula-code {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* 学校网站 KaTeX 行内公式尺寸：1.04em + 2px 下标安全余量 */
+.lesson-body .inline-formula {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  padding: .18em .08em;
+  margin: -.18em 0;
+  line-height: normal;
+}
+
+.lesson-body .inline-formula .katex {
+  display: inline-block;
+  font-size: 1.04em;
+  padding-right: 2px;
+}
+
+.lesson-body table .katex {
+  font-size: 1.08em;
+}
+
+/* 尚未转换的原始 MathML 使用与 KaTeX Main 匹配的数学字体 */
+.lesson-body math:not(.katex-mathml math) {
+  font-family: "KaTeX_Main", "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  font-size: 1.04em;
+}
+
+/* 第六至八章原图公式保持与 KaTeX 行内公式一致的基线与留白 */
+.lesson-body p > .formula-object:not(.formula-block-image) {
+  display: inline-block;
+  height: 1.45em;
+  width: auto;
+  max-width: 100%;
+  margin: 0 .12em;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+/* 图注固定在图像下方且位置与学校网站一致 */
+.lesson-body figure.image-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1.4rem 0 1.3rem;
+}
+
+.lesson-body figure figcaption,
+.lesson-body figure figcaption strong {
+  text-align: center;
+  font-size: .8rem;
+  font-weight: 400;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-top: .7rem;
+}
+
+.lesson-body figure figcaption .formula-object {
+  height: 1.35em;
+  vertical-align: middle;
+}
+
+@media (max-width: 760px) {
+  .lesson-body .formula-block {
+    --formula-number-space: 3.1rem;
+    column-gap: .2rem;
+  }
+
+  .lesson-body .formula-block > .formula-number {
+    font-size: .8rem;
+  }
+
+  .lesson-body .inline-formula {
+    overflow: visible;
+  }
+}

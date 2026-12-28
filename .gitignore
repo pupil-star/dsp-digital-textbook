@@ -2,6 +2,7 @@
 validation-report.json
 conversion-report.json
 new-chapters-preview.json
+book-data-themed.json
 preview_*.png
 .dom_*.html
 .edge_*.txt
