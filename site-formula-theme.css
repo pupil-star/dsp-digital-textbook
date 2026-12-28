@@ -1,6 +1,7 @@
 /*
- * 与学校网站 211.69.231.17:8787 一致的公式、英文与图注版式。
- * KaTeX 资源来自该校网站 /vendor/katex.css、/vendor/katex.js 及配套字体。
+ * 静态 MathML 公式排版。
+ * 公式由 latex.scissor.studio 的本地 latexcore WASM 引擎离线转换，
+ * 页面运行时只读取 MathML，不再生成额外公式 DOM。
  */
 :root {
   font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
@@ -31,8 +32,8 @@
 
 .lesson-body .formula-block > .formula-math {
   grid-column: 2;
-  justify-self: center;
-  width: max-content;
+  justify-self: stretch;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -44,7 +45,8 @@
   scrollbar-width: thin;
 }
 
-.lesson-body .formula-block > .formula-math .katex-display {
+.lesson-body .formula-block > .formula-math math[display="block"] {
+  display: block math;
   margin: 0;
 }
 
@@ -85,12 +87,13 @@
 
 .lesson-body .formula-block .formula-code {
   display: block;
+  width: 100%;
   max-width: 100%;
   margin: 0 auto;
   overflow: visible;
 }
 
-/* 学校网站 KaTeX 行内公式尺寸：1.04em + 2px 下标安全余量 */
+/* 行内 MathML 尺寸：1.04em + 2px 下标安全余量 */
 .lesson-body .inline-formula {
   display: inline-block;
   max-width: 100%;
@@ -102,23 +105,30 @@
   line-height: normal;
 }
 
-.lesson-body .inline-formula .katex {
-  display: inline-block;
+.lesson-body .inline-formula > math {
+  display: inline math;
   font-size: 1.04em;
   padding-right: 2px;
 }
 
-.lesson-body table .katex {
+.lesson-body table .formula-code math {
   font-size: 1.08em;
 }
 
-/* 尚未转换的原始 MathML 使用与 KaTeX Main 匹配的数学字体 */
-.lesson-body math:not(.katex-mathml math) {
-  font-family: "KaTeX_Main", "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+/* MathML Core 优先使用带 MATH 表的系统数学字体，并保留中文字体回退 */
+.lesson-body math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans Math",
+    "Microsoft YaHei", "Noto Sans CJK SC", serif;
   font-size: 1.04em;
 }
 
-/* 第六至八章原图公式保持与 KaTeX 行内公式一致的基线与留白 */
+.lesson-body math[display="block"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 第六至八章原图公式保持与行内公式一致的基线与留白 */
 .lesson-body p > .formula-object:not(.formula-block-image) {
   display: inline-block;
   height: 1.45em;
@@ -163,6 +173,7 @@
   }
 
   .lesson-body .inline-formula {
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 }

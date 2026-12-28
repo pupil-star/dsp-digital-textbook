@@ -176,32 +176,25 @@ function renderLesson(lesson) {
       </aside>
     </div>
   `;
-  renderMathFormulas(byId("lesson-body"));
+  prepareMathFormulas(byId("lesson-body"));
   applyVideoMap(lesson);
   renderRightToc(lesson);
   document.title = `${lesson.number ? `${lesson.number} ` : ""}${lesson.title} · 数字信号处理数字教材`;
 }
 
-function renderMathFormulas(container) {
-  if (!container || !window.katex) return;
-  const formulas = $$(".formula-code[data-latex]", container);
+function prepareMathFormulas(container) {
+  if (!container) return;
+  const formulas = $$(".formula-code", container);
   for (const formula of formulas) {
-    const latex = formula.getAttribute("data-latex");
-    if (!latex) continue;
     const isBlock = Boolean(formula.closest(".formula-block"));
-    try {
-      if (!isBlock) formula.classList.add("inline-formula");
-      katex.render(latex, formula, {
-        displayMode: isBlock,
-        throwOnError: false,
-        strict: "ignore",
-        trust: false,
-        output: "htmlAndMathml",
-      });
-    } catch (error) {
+    const math = [...formula.children].find((child) => child.localName === "math");
+    if (!math) {
       formula.classList.add("formula-invalid");
-      console.warn("公式渲染失败", latex, error);
+      console.warn("公式缺少 MathML", formula.getAttribute("data-latex"));
+      continue;
     }
+    math.setAttribute("display", isBlock ? "block" : "inline");
+    if (!isBlock) formula.classList.add("inline-formula");
   }
 }
 

@@ -1263,7 +1263,8 @@ dialog .dialog-actions {
   justify-content: center;
   min-width: 0;
   max-width: 100%;
-  overflow: visible !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
 }
 
 .formula-block.fit > .formula-math math {
