@@ -87,7 +87,7 @@ window.DSP_VIDEO_MAP["ch4-2"] = [
     placement: "before"
   },
   {
-    src: "assets/videos/4.2.3 周期卷积mp4",
+    src: "assets/videos/4.2.3 周期卷积.mp4",
     title: "周期卷积",
     targetHeading: "【例4.2】",
     placement: "before"
@@ -144,9 +144,9 @@ window.DSP_VIDEO_MAP["ch5-2"] = [
 ]
 window.DSP_VIDEO_MAP["ch5-6"] = [
   {
-    src: "assets/videos/5.3 OFDM正交系统 .mp4",
+    src: "assets/videos/5.3 OFDM正交系统.mp4",
     title: "OFDM正交系统",
-    targetHeading: "【 】",
+    targetHeading: "5.6.4 构建正交系统-OFDM",
     placement: "before"
   },
 ]
