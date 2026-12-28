@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>IIR 数字滤波器频带变换 · 交互实验</title>
+  <style>
+    :root{--ink:#17243a;--ink-soft:#33445e;--muted:#6e7d93;--canvas:#f2f5fb;--surface:#fff;--surface-soft:#f8faff;--border:#e2e8f1;--brand:#315cf6;--brand-deep:#2447c9;--brand-soft:#edf1ff;--blue:#2f6fb2;--red:#d1495b;--orange:#e76f51;--orange-soft:#fff1eb;--green:#2a9d8f;--green-soft:#e9f8f4;--amber:#d69217;--amber-soft:#fff7e6;--shadow-sm:0 8px 24px rgba(31,51,91,.06);--shadow-md:0 22px 60px rgba(28,47,86,.10);--radius-lg:26px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;color:var(--ink);background:radial-gradient(circle at 8% 2%,rgba(74,111,255,.09),transparent 28rem),radial-gradient(circle at 93% 32%,rgba(21,179,153,.07),transparent 27rem),linear-gradient(180deg,#f7f9fd 0%,var(--canvas) 44%,#f5f7fc 100%);font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}button{color:inherit}.page-shell{width:min(1440px,calc(100% - 48px));margin:0 auto;padding:28px 0 42px}
+    .hero{position:relative;min-height:306px;overflow:hidden;display:flex;align-items:center;padding:48px 54px 74px;color:#fff;border-radius:34px;background:radial-gradient(circle at 82% 20%,rgba(84,136,255,.28),transparent 23rem),radial-gradient(circle at 98% 96%,rgba(21,179,153,.15),transparent 22rem),linear-gradient(135deg,#0b1930 0%,#11264a 58%,#15345e 100%);box-shadow:0 26px 74px rgba(16,39,82,.22);isolation:isolate}
+    .hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.32;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,#000,transparent 82%)}.hero::after{content:"";position:absolute;right:35px;bottom:-105px;z-index:-1;width:330px;height:330px;border:1px solid rgba(255,255,255,.1);border-radius:50%;box-shadow:0 0 0 46px rgba(255,255,255,.025),0 0 0 92px rgba(255,255,255,.018)}
+    .hero-copy{position:relative;z-index:2;width:min(790px,73%)}.eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:22px;color:rgba(223,233,255,.76);font-size:12px;font-weight:650;letter-spacing:.14em;text-transform:uppercase}.eyebrow strong{min-height:28px;display:inline-flex;align-items:center;padding:0 11px;color:#dce7ff;border:1px solid rgba(183,206,255,.25);border-radius:999px;background:rgba(121,156,241,.1);font-size:11px;letter-spacing:.11em}.eyebrow-line{width:32px;height:1px;background:rgba(206,222,255,.35)}
+    .hero h1{margin:0;font-size:clamp(40px,5vw,68px);line-height:1.06;font-weight:720;letter-spacing:-.045em}.hero h1 span{display:inline-block;margin-left:14px;color:#9db9ff;font-size:.46em;font-weight:620;vertical-align:.26em}.hero-copy>p{max-width:650px;margin:20px 0 0;color:rgba(225,234,252,.78);font-size:16px;line-height:1.8}
+    .hero-equation{display:inline-flex;align-items:center;gap:18px;margin-top:26px;padding:11px 18px;border:1px solid rgba(193,212,255,.16);border-radius:13px;background:rgba(255,255,255,.06)}.hero-equation span{color:rgba(219,231,255,.62);font-size:12px}.hero-equation em{color:#fff;font-family:"Cambria Math",Cambria,serif;font-size:19px;font-style:normal;font-weight:600}
+    .hero-wave{position:absolute;right:16px;top:50%;width:min(43%,590px);transform:translateY(-50%);pointer-events:none;opacity:.95}
+    .overview-card{position:relative;z-index:4;width:calc(100% - 76px);margin:-39px auto 0;display:grid;grid-template-columns:repeat(4,minmax(135px,1fr)) minmax(315px,1.76fr);overflow:hidden;border:1px solid rgba(225,230,240,.92);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-md)}
+    .metric{min-width:0;padding:21px 20px 20px;border-right:1px solid var(--border)}.metric-label{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}.metric-label i{width:7px;height:7px;border-radius:50%;background:var(--dot,var(--brand));box-shadow:0 0 0 4px color-mix(in srgb,var(--dot,var(--brand)) 14%,transparent)}.metric strong{display:flex;align-items:baseline;gap:5px;font-size:23px;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.metric strong small{color:var(--muted);font-size:12px;font-weight:550}
+    .status-summary{display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(135deg,#f7fbfa,#f4f8ff)}.status-summary-icon{flex:0 0 auto;display:grid;width:42px;height:42px;place-items:center;border-radius:14px;color:var(--red);background:var(--orange-soft);font-size:20px;font-weight:800}.status-summary-copy strong{display:block;margin-bottom:4px;font-size:14px}.status-summary-copy span{display:block;color:var(--muted);font-size:12px;line-height:1.55}
+    .workspace{display:grid;grid-template-columns:326px minmax(0,1fr);gap:22px;align-items:stretch;margin-top:24px}.control-panel,.plot-panel{border:1px solid var(--border);background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm)}.control-panel{display:flex;flex-direction:column;padding:26px 24px 22px;border-radius:var(--radius-lg)}.panel-kicker{margin-bottom:7px;color:var(--brand);font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}.panel-title{margin:0;font-size:20px;line-height:1.3;font-weight:720}.panel-subtitle{margin:7px 0 20px;color:var(--muted);font-size:12px;line-height:1.6}
+    .control-group{padding:17px 0 18px;border-top:1px solid var(--border)}.control-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}.control-heading label{color:var(--ink-soft);font-size:13px;font-weight:650}.value-pill{min-width:78px;padding:6px 9px;color:var(--pill-color,var(--brand-deep));border:1px solid color-mix(in srgb,var(--pill-color,var(--brand)) 22%,#fff);border-radius:9px;background:color-mix(in srgb,var(--pill-color,var(--brand)) 9%,#fff);font-size:12px;font-weight:720;text-align:center;font-variant-numeric:tabular-nums}
+    .transform-stack{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.transform-option{position:relative;display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);cursor:pointer;font-size:12px;font-weight:700;transition:.16s ease}.transform-option:hover{border-color:#cbd7ff;transform:translateY(-1px)}.transform-option input{position:absolute;opacity:0;pointer-events:none}.transform-dot{width:16px;height:16px;border:2px solid #cbd4e3;border-radius:50%;position:relative}.transform-dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--red);transform:scale(0);transition:.16s ease}.transform-option:has(input:checked){border-color:#f2c9cf;background:var(--orange-soft)}.transform-option:has(input:checked) .transform-dot{border-color:var(--red)}.transform-option:has(input:checked) .transform-dot::after{transform:scale(1)}
+    input[type=range]{--fill:50%;width:100%;height:20px;margin:0;appearance:none;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--track,var(--brand)) var(--fill),#e5e9f2 var(--fill))}input[type=range]::-webkit-slider-thumb{width:19px;height:19px;margin-top:-6.5px;appearance:none;border:3px solid #fff;border-radius:50%;background:var(--track,var(--brand));box-shadow:0 2px 9px color-mix(in srgb,var(--track,var(--brand)) 38%,transparent)}input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#e5e9f2}input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--track,var(--brand))}input[type=range]::-moz-range-thumb{width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:var(--track,var(--brand))}
+    .range-scale{display:flex;justify-content:space-between;margin-top:6px;color:#96a1b2;font-size:10px}.parameter-note{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.55}.parameter-note b{color:var(--ink-soft)}.hidden{display:none!important}
+    .reset-btn{width:100%;min-height:42px;margin-top:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);color:var(--ink-soft);cursor:pointer;font-size:12px;font-weight:680;transition:.16s ease}.reset-btn:hover{color:var(--brand);border-color:#cbd7ff;background:var(--brand-soft)}
+    .plot-panel{min-width:0;padding:25px 24px 20px;border-radius:var(--radius-lg)}.plot-header{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:16px}.plot-heading{min-width:0}.plot-heading .panel-subtitle{margin-bottom:0}.legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 14px;padding-top:4px}.legend-item{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;white-space:nowrap}.legend-swatch{display:inline-block;width:18px;height:3px;border-radius:3px;background:var(--swatch)}.legend-swatch.dashed{background:repeating-linear-gradient(90deg,var(--swatch) 0 4px,transparent 4px 7px)}
+    .status-banner{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;margin-bottom:12px;border:1px solid #f2d4da;border-radius:13px;background:var(--orange-soft)}.status-icon{display:grid;flex:0 0 auto;width:30px;height:30px;place-items:center;border-radius:9px;color:#fff;background:var(--red);font-size:15px;font-weight:800}.status-copy{flex:1;min-width:0}.status-copy strong{display:block;margin-bottom:2px;font-size:12px}.status-copy span{display:block;color:var(--muted);font-size:10.5px;line-height:1.5}.status-pill{flex:0 0 auto;padding:7px 10px;color:#a9374a;border:1px solid rgba(209,73,91,.22);border-radius:9px;background:rgba(255,255,255,.58);font-size:11px;font-weight:700}
+    .plot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.chart-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:#fff}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-soft)}.chart-head h3{margin:0;font-size:12.5px;line-height:1.4;font-weight:720}.chart-head span{color:var(--muted);font-size:10px;white-space:nowrap}.chart-canvas{display:block;width:100%;height:355px;background:#fff;touch-action:pan-y}
+    .mapping-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.mapping-card{padding:12px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}.mapping-card small{display:block;margin-bottom:5px;color:var(--brand);font-size:10px;font-weight:750;letter-spacing:.08em}.mapping-card strong{display:block;font-size:12px}.mapping-card span{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.45}.insight-bar{display:flex;align-items:center;gap:11px;margin-top:14px;padding:12px 14px;border:1px solid #dfe6ff;border-radius:13px;background:var(--brand-soft);color:var(--ink-soft);font-size:11px;line-height:1.55}.insight-icon{display:grid;flex:0 0 auto;width:28px;height:28px;place-items:center;border-radius:9px;color:#fff;background:var(--brand);font-weight:800;font-size:14px}
+    @media(max-width:1180px){.plot-grid{grid-template-columns:1fr}.mapping-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:1080px){.hero-copy{width:72%}.overview-card{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--border)}.status-summary{grid-column:1/-1}.workspace{grid-template-columns:290px minmax(0,1fr)}}
+    @media(max-width:780px){.page-shell{width:min(100% - 22px,1440px);padding-top:12px}.hero{min-height:340px;padding:32px 24px 68px;border-radius:24px}.hero-copy{width:100%}.hero h1{font-size:40px}.hero h1 span{display:block;margin:8px 0 0;font-size:.45em}.hero-wave{right:-150px;width:360px;opacity:.4}.overview-card{width:calc(100% - 22px);border-radius:18px}.metric{padding:17px 15px}.metric strong{font-size:20px}.workspace{grid-template-columns:1fr;margin-top:16px}.control-panel{padding:22px 20px}.plot-panel{padding:21px 14px 16px}.plot-header{flex-direction:column;gap:10px}.legend{justify-content:flex-start}.chart-canvas{height:315px}}
+    @media(max-width:520px){.overview-card{grid-template-columns:1fr}.metric{border-right:0;border-bottom:1px solid var(--border)}.status-summary{grid-column:auto}.mapping-grid{grid-template-columns:1fr}.status-banner{align-items:flex-start;flex-wrap:wrap}.status-pill{margin-left:42px}.transform-stack{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><strong>DSP · 交互实验</strong><span class="eyebrow-line"></span><span>Digital Frequency Transformation</span></div>
+        <h1>IIR 数字滤波器 <span>频带变换</span></h1>
+        <p>保持四阶 Butterworth 原型的形状，把截止频率移动到低通、高通、带通或带阻目标位置。拖动边界频率，观察数字滤波器的实时变化。</p>
+        <div class="hero-equation"><span>预畸变 + 双线性</span><em>Ω = 2 tan(ω/2) · H<sub>a</sub>(s) → H(z)</em></div>
+      </div>
+      <svg class="hero-wave" viewBox="0 0 610 250" aria-label="低通、高通、带通、带阻示意">
+        <g fill="none" stroke-linecap="round" stroke-width="4">
+          <path d="M20 55H195C260 55 275 195 330 195H590" stroke="#6da4dd"/>
+          <path d="M20 195H270C330 195 340 55 405 55H590" stroke="#ff896d"/>
+          <path d="M20 195H120C170 195 180 65 230 65H365C415 65 425 195 475 195H590" stroke="#50c8b7"/>
+          <path d="M20 58H115C170 58 175 188 230 188H360C415 188 420 58 475 58H590" stroke="#e878a4"/>
+        </g>
+        <path d="M20 195H590" stroke="rgba(207,221,255,.25)" stroke-width="1.5"/>
+      </svg>
+    </header>
+
+    <section class="overview-card" aria-label="变换概览">
+      <div class="metric" style="--dot:#2F6FB2"><div class="metric-label"><i></i>原型阶数</div><strong><span>4</span><small>阶 Butterworth</small></strong></div>
+      <div class="metric" style="--dot:#E76F51"><div class="metric-label"><i></i>原型截止</div><strong><span>0.200</span><small>π</small></strong></div>
+      <div class="metric" style="--dot:#D1495B"><div class="metric-label"><i></i>当前变换</div><strong><span id="metricTransform">低通</span><small>LP → LP</small></strong></div>
+      <div class="metric" style="--dot:#2A9D8F"><div class="metric-label"><i></i>目标数字阶数</div><strong><span id="metricOrder">4</span><small>阶</small></strong></div>
+      <div class="status-summary">
+        <div class="status-summary-icon">↔</div>
+        <div class="status-summary-copy"><strong id="summaryTitle">低通到低通：移动原有截止频率</strong><span id="summaryText">当前目标 ωc=0.400π，数字滤波器保持 4 阶。</span></div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="control-panel">
+        <div class="panel-kicker">Control Panel</div><h2 class="panel-title">频带变换设置</h2><p class="panel-subtitle">选择目标类型并调整数字边界频率，图示会自动刷新。</p>
+        <div class="control-group">
+          <div class="control-heading"><label>变换类型</label><span class="value-pill" id="transformPill" style="--pill-color:#d1495b">低通</span></div>
+          <div class="transform-stack">
+            <label class="transform-option"><input type="radio" name="transform" value="lowpass" checked><span class="transform-dot"></span><span>低通</span></label>
+            <label class="transform-option"><input type="radio" name="transform" value="highpass"><span class="transform-dot"></span><span>高通</span></label>
+            <label class="transform-option"><input type="radio" name="transform" value="bandpass"><span class="transform-dot"></span><span>带通</span></label>
+            <label class="transform-option"><input type="radio" name="transform" value="bandstop"><span class="transform-dot"></span><span>带阻</span></label>
+          </div>
+        </div>
+        <div class="control-group" id="singleControls">
+          <div class="control-heading"><label for="wcSlider">目标截止 ωc</label><span class="value-pill" id="wcValue" style="--pill-color:#e76f51">0.400π</span></div>
+          <input id="wcSlider" type="range" min="0.05" max="0.95" step="0.005" value="0.4" style="--track:#e76f51">
+          <div class="range-scale"><span>0.05π</span><span>0.50π</span><span>0.95π</span></div>
+          <p class="parameter-note">低通和高通共用一个截止频率 <b>ωc</b>；数字阶数保持 4 阶。</p>
+        </div>
+        <div class="control-group hidden" id="bandControls">
+          <div class="control-heading"><label for="w1Slider">下边界 ω1</label><span class="value-pill" id="w1Value" style="--pill-color:#457B9D">0.300π</span></div>
+          <input id="w1Slider" type="range" min="0.05" max="0.9" step="0.005" value="0.3" style="--track:#457b9d">
+          <div class="range-scale"><span>0.05π</span><span>0.50π</span><span>0.90π</span></div>
+          <div class="control-heading" style="margin-top:18px"><label for="w2Slider">上边界 ω2</label><span class="value-pill" id="w2Value" style="--pill-color:#457B9D">0.600π</span></div>
+          <input id="w2Slider" type="range" min="0.1" max="0.95" step="0.005" value="0.6" style="--track:#457b9d">
+          <div class="range-scale"><span>0.10π</span><span>0.50π</span><span>0.95π</span></div>
+          <p class="parameter-note">始终保证 <b>ω2 − ω1 ≥ 0.05π</b>；带通和带阻的数字阶数翻倍为 8 阶。</p>
+        </div>
+        <button class="reset-btn" id="resetButton" type="button" style="margin-top:22px">↺ 恢复默认参数</button>
+      </aside>
+
+      <section class="plot-panel">
+        <div class="plot-header">
+          <div class="plot-heading"><div class="panel-kicker">Live Visualization</div><h2 class="panel-title">原型与目标幅频响应</h2><p class="panel-subtitle">原型固定为四阶 Butterworth 低通，θc=0.2π；右侧曲线随参数实时变化。</p></div>
+          <div class="legend"><span class="legend-item"><i class="legend-swatch" style="--swatch:#2F6FB2"></i>低通原型</span><span class="legend-item"><i class="legend-swatch" style="--swatch:#D1495B"></i>变换后滤波器</span><span class="legend-item"><i class="legend-swatch dashed" style="--swatch:#6B7280"></i>目标边界</span></div>
+        </div>
+        <div class="status-banner">
+          <div class="status-icon" id="statusIcon">↔</div><div class="status-copy"><strong id="statusTitle">低通 → 低通</strong><span id="statusDescription">用预畸变后的 ωc 缩放模拟截止频率，再经双线性变换回到数字域。</span></div><span class="status-pill" id="statusPill">ωc = 0.400π · N = 4</span>
+        </div>
+        <div class="plot-grid">
+          <article class="chart-card"><div class="chart-head"><h3>原型：4 阶数字低通，θc=0.2π</h3><span>|H(ejω)|</span></div><canvas id="protoCanvas" class="chart-canvas" aria-label="原型低通幅频响应"></canvas></article>
+          <article class="chart-card"><div class="chart-head"><h3 id="targetTitle">变换后：低通（N=4）</h3><span>|H(ejω)|</span></div><canvas id="targetCanvas" class="chart-canvas" aria-label="目标滤波器幅频响应"></canvas></article>
+        </div>
+        <div class="mapping-grid">
+          <div class="mapping-card"><small>01 · 原型</small><strong>4 阶 Butterworth</strong><span>固定数字截止 θc=0.2π。</span></div>
+          <div class="mapping-card"><small>02 · 预畸变</small><strong>Ω = 2tan(ω/2)</strong><span>抵消双线性变换的频率压缩。</span></div>
+          <div class="mapping-card"><small>03 · 模拟频带变换</small><strong id="mapTransform">LP → LP</strong><span id="mapDescription">按 ωc 缩放单位截止频率。</span></div>
+          <div class="mapping-card"><small>04 · 双线性变换</small><strong>H<sub>a</sub>(s) → H(z)</strong><span>带通/带阻阶数由 4 阶变为 8 阶。</span></div>
+        </div>
+        <div class="insight-bar"><div class="insight-icon">i</div><span id="insightText">低通变换相当于移动截止频率；原型曲线形状保持不变，只是频率轴被缩放。</span></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (()=>{
+      "use strict";
+      const TRANSFORMS={
+        lowpass:{name:"低通",map:"LP → LP",color:"#2F6FB2"},
+        highpass:{name:"高通",map:"LP → HP",color:"#E76F51"},
+        bandpass:{name:"带通",map:"LP → BP",color:"#2A9D8F"},
+        bandstop:{name:"带阻",map:"LP → BS",color:"#C44569"}
+      };
+      const PROTOTYPE_ORDER=4,PROTOTYPE_CUTOFF=0.2,FREQUENCY_POINTS=4096;
+      const DENOMINATOR=[1,2.613125929752753,3.414213562373095,2.613125929752753,1];
+      const frequency=new Float64Array(FREQUENCY_POINTS);for(let i=0;i<FREQUENCY_POINTS;i++)frequency[i]=i/(FREQUENCY_POINTS-1);
+      const state={transform:"lowpass",wc:0.4,w1:0.3,w2:0.6,prototype:null,target:null};
+      const ids=["wcSlider","wcValue","w1Slider","w1Value","w2Slider","w2Value","resetButton","singleControls","bandControls","transformPill","metricTransform","metricOrder","summaryTitle","summaryText","statusTitle","statusDescription","statusPill","targetTitle","mapTransform","mapDescription","insightText","protoCanvas","targetCanvas"];
+      const els=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+      els.radios=[...document.querySelectorAll('input[name="transform"]')];
+
+      function complexMul(a,b){return{a:a.a*b.a-a.b*b.b,b:a.a*b.b+a.b*b.a};}
+      function complexDiv(a,b){const d=b.a*b.a+b.b*b.b||1e-300;return{a:(a.a*b.a+a.b*b.b)/d,b:(a.b*b.a-a.a*b.b)/d};}
+      function complexAdd(a,b){return{a:a.a+b.a,b:a.b+b.b};}
+      function complexScale(a,s){return{a:a.a*s,b:a.b*s};}
+      function evalDenominator(s){
+        let result={a:0,b:0};
+        for(const c of DENOMINATOR)result=complexAdd(complexMul(result,s),{a:c,b:0});
+        return result;
+      }
+      function prewarp(normalized){return 2*Math.tan(normalized*Math.PI/2);}
+      function mappedLowpassArgument(s,transform){
+        const omega=Math.hypot(s.a,s.b)||1;
+        if(transform==="lowpass"){
+          const wo=prewarp(state.wc);return complexScale(s,1/wo);
+        }
+        if(transform==="highpass"){
+          const wo=prewarp(state.wc);return complexDiv({a:wo,b:0},s);
+        }
+        const o1=prewarp(state.w1),o2=prewarp(state.w2),wo=Math.sqrt(o1*o2),bw=o2-o1;
+        const s2=complexMul(s,s),wo2=wo*wo;
+        if(transform==="bandpass")return complexDiv(complexAdd(s2,{a:wo2,b:0}),complexScale(s,bw));
+        return complexDiv(complexScale(s,bw),complexAdd(s2,{a:wo2,b:0}));
+      }
+      function responseAt(fNorm,transform,prototype=false){
+        if(fNorm<=1e-12||fNorm>=1-1e-12){
+          if(prototype)return fNorm<=1e-12?1:0;
+          if(fNorm<=1e-12)return transform==="lowpass"||transform==="bandstop"?1:0;
+          return transform==="highpass"||transform==="bandstop"?1:0;
+        }
+        const omegaDigital=fNorm*Math.PI;
+        const omegaAnalog=2*Math.tan(omegaDigital/2);
+        const s={a:0,b:omegaAnalog};
+        let arg;
+        if(prototype)arg=complexScale(s,1/prewarp(PROTOTYPE_CUTOFF));
+        else arg=mappedLowpassArgument(s,transform);
+        const den=evalDenominator(arg);
+        return 1/Math.max(Math.hypot(den.a,den.b),1e-300);
+      }
+      function calculate(){
+        if(!state.prototype){state.prototype=new Float64Array(FREQUENCY_POINTS);for(let i=0;i<FREQUENCY_POINTS;i++)state.prototype[i]=responseAt(frequency[i],"lowpass",true);}
+        state.target=new Float64Array(FREQUENCY_POINTS);for(let i=0;i<FREQUENCY_POINTS;i++)state.target[i]=responseAt(frequency[i],state.transform,false);
+      }
+      function prepare(canvas){const rect=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,rect.width),h=Math.max(1,rect.height);canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);const ctx=canvas.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);return{ctx,w,h};}
+      function bounds(w,h){const compact=w<540;return{left:compact?47:58,right:w-18,top:22,bottom:h-(compact?36:42),compact};}
+      function drawGrid(ctx,p,xs,ys){ctx.save();ctx.strokeStyle="#e7ecf4";ctx.lineWidth=1;ctx.setLineDash([4,5]);xs.forEach(x=>{ctx.beginPath();ctx.moveTo(x,p.top);ctx.lineTo(x,p.bottom);ctx.stroke();});ys.forEach(y=>{ctx.beginPath();ctx.moveTo(p.left,y);ctx.lineTo(p.right,y);ctx.stroke();});ctx.restore();}
+      function drawAxes(ctx,p,xLabels,yLabels,xPos,yPos,xTitle,yTitle){ctx.save();ctx.strokeStyle="#9aa7ba";ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(p.left,p.top);ctx.lineTo(p.left,p.bottom);ctx.lineTo(p.right+5,p.bottom);ctx.stroke();ctx.fillStyle="#718096";ctx.font='11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.textAlign="center";ctx.textBaseline="top";xLabels.forEach((s,i)=>ctx.fillText(s,xPos[i],p.bottom+9));ctx.textAlign="right";ctx.textBaseline="middle";yLabels.forEach((s,i)=>ctx.fillText(s,p.left-8,yPos[i]));ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle="#5f6f86";ctx.font='600 11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.fillText(xTitle,(p.left+p.right)/2,p.bottom+37);ctx.save();ctx.translate(14,(p.top+p.bottom)/2);ctx.rotate(-Math.PI/2);ctx.textBaseline="middle";ctx.fillText(yTitle,0,0);ctx.restore();ctx.restore();}
+      function drawChart(canvas,values,color,edges){
+        const{ctx,w,h}=prepare(canvas),p=bounds(w,h),mx=v=>p.left+v*(p.right-p.left),my=v=>p.top+(1.06-v)/1.06*(p.bottom-p.top),xt=[0,.25,.5,.75,1],yt=[0,.25,.5,.75,1];drawGrid(ctx,p,xt.map(mx),yt.map(my));
+        ctx.save();ctx.beginPath();ctx.moveTo(mx(0),my(0));for(let i=0;i<values.length;i++)ctx.lineTo(mx(frequency[i]),my(values[i]));ctx.lineTo(mx(1),my(0));ctx.closePath();ctx.fillStyle=color+"12";ctx.fill();ctx.restore();
+        ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle="#7b8799";ctx.lineWidth=1.15;edges.forEach(v=>{ctx.beginPath();ctx.moveTo(mx(v),p.top);ctx.lineTo(mx(v),p.bottom);ctx.stroke();});ctx.restore();
+        ctx.save();ctx.beginPath();ctx.moveTo(mx(frequency[0]),my(values[0]));for(let i=1;i<values.length;i++)ctx.lineTo(mx(frequency[i]),my(values[i]));ctx.strokeStyle=color;ctx.lineWidth=2.3;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.restore();
+        drawAxes(ctx,p,xt.map(String),yt.map(String),xt.map(mx),yt.map(my),"归一化数字频率 ω/π","幅度 |H(ejω)|");
+      }
+      function setRangeFill(input){const pct=(Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min))*100;input.style.setProperty("--fill",`${pct}%`);}
+      function edgeValues(){return state.transform==="bandpass"||state.transform==="bandstop"?[state.w1,state.w2]:[state.wc];}
+      function updateUI(){
+        const info=TRANSFORMS[state.transform],isBand=state.transform==="bandpass"||state.transform==="bandstop",order=isBand?8:4,edges=edgeValues();
+        els.transformPill.textContent=info.name;els.transformPill.style.setProperty("--pill-color",info.color);els.metricTransform.textContent=info.name;els.metricOrder.textContent=String(order);els.targetTitle.textContent=`变换后：${info.name}（N=${order}）`;els.mapTransform.textContent=info.map;
+        const edgeText=isBand?`ω1 = ${state.w1.toFixed(3)}π，ω2 = ${state.w2.toFixed(3)}π`:`ωc = ${state.wc.toFixed(3)}π`;
+        els.wcValue.textContent=`${state.wc.toFixed(3)}π`;els.w1Value.textContent=`${state.w1.toFixed(3)}π`;els.w2Value.textContent=`${state.w2.toFixed(3)}π`;els.statusPill.textContent=`${edgeText} · N = ${order}`;
+        els.singleControls.classList.toggle("hidden",isBand);els.bandControls.classList.toggle("hidden",!isBand);
+        const texts={
+          lowpass:["低通到低通：移动原有截止频率","按预畸变后的 ωc 缩放模拟截止频率，数字阶数保持 4 阶。","移动截止频率后，低通形状保持不变，频率轴被缩放。","缩放模拟截止频率"],
+          highpass:["低通到高通：频带反转","ω→0 变为阻带，ω→π 变为通带；数字阶数保持 4 阶。","高通把原型的低频和高频角色反转，截止位置由 ωc 指定。","模拟频率反转"],
+          bandpass:["低通到带通：只保留中间频带","上下边界为 ω1 与 ω2；频带变换使数字阶数从 4 阶变为 8 阶。","带通把原低通的单一通带映射为 [ω1,ω2] 区间，阶数翻倍。","低频通带映射到双侧"],
+          bandstop:["低通到带阻：只压制中间频带","上下边界为 ω1 与 ω2；除中间阻带外两侧频率都通过。","带阻保留两侧通带，并在 [ω1,ω2] 形成阻带；阶数翻倍。","低频阻带映射到中心"]
+        }[state.transform];
+        els.summaryTitle.textContent=texts[0];els.summaryText.textContent=`${edgeText}；数字阶数 N=${order}。`;els.statusTitle.textContent=texts[0];els.statusDescription.textContent=texts[1];els.mapDescription.textContent=texts[3];els.insightText.textContent=texts[2];
+      }
+      function render(){setRangeFill(els.wcSlider);setRangeFill(els.w1Slider);setRangeFill(els.w2Slider);calculate();updateUI();drawChart(els.protoCanvas,state.prototype,"#2F6FB2",[PROTOTYPE_CUTOFF]);drawChart(els.targetCanvas,state.target,"#D1495B",edgeValues());}
+      let scheduled=false;function scheduleRender(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;render();});}
+      els.radios.forEach(r=>r.addEventListener("change",e=>{if(e.target.checked){state.transform=e.target.value;scheduleRender();}}));
+      els.wcSlider.addEventListener("input",e=>{state.wc=Math.round(Number(e.target.value)*200)/200;scheduleRender();});
+      els.w1Slider.addEventListener("input",e=>{state.w1=Math.round(Number(e.target.value)*200)/200;if(state.w1>state.w2-0.05)state.w2=Math.min(0.95,state.w1+0.05);scheduleRender();});
+      els.w2Slider.addEventListener("input",e=>{state.w2=Math.round(Number(e.target.value)*200)/200;if(state.w2<state.w1+0.05)state.w1=Math.max(0.05,state.w2-0.05);scheduleRender();});
+      els.resetButton.addEventListener("click",()=>{state.transform="lowpass";state.wc=0.4;state.w1=0.3;state.w2=0.6;els.wcSlider.value="0.4";els.w1Slider.value="0.3";els.w2Slider.value="0.6";els.radios.forEach(r=>r.checked=r.value==="lowpass");render();});
+      let rt=null;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,120);});
+      window.BandTransformLab={getState:()=>({transform:state.transform,wc:state.wc,w1:state.w1,w2:state.w2}),getTarget:()=>state.target,getPrototype:()=>state.prototype,responseAt,render};
+      render();
+    })();
+  </script>
+</body>
+</html>

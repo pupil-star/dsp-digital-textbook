@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#671482">
+  <meta name="description" content="数字信号处理数字教材：在线阅读第一至第八章教材内容、公式、插图与交互实验。">
+  <title>数字信号处理数字教材</title>
+  <link rel="icon" href="assets/brand-logo.png" type="image/png">
+  <link rel="stylesheet" href="site.css">
+  <script src="book-data.js" defer></script>
+  <script src="video-map.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#chapter-ch1" aria-label="教材首页">
+      <img class="brand-logo" src="assets/brand-logo.png" width="50" height="50" alt="校徽">
+      <span>数字信号处理<span class="brand-sub">数字教材</span></span>
+    </a>
+    <div class="top-actions">
+      <button id="menu-button" class="button subtle mobile-only" type="button" aria-expanded="false" aria-controls="sidebar">目录</button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace">
+    <button id="sidebar-reopen" class="sidebar-reopen" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="展开目录" title="展开目录">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <path d="M8 4v16m4-11 3 3-3 3"></path>
+      </svg>
+    </button>
+    <aside class="sidebar" id="sidebar" aria-label="章节目录">
+      <div id="sidebar-content"><p class="muted">正在读取目录…</p></div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="loading">正在打开教材…</div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

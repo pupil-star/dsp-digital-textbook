@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A/D 量化过程与误差 | 交互演示</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --line: #dde4ec;
+      --text: #162236;
+      --muted: #66758a;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --red: #dc2626;
+      --red-soft: #fff0f0;
+      --gold: #d97706;
+      --gold-soft: #fff7e6;
+      --green: #0f766e;
+      --green-soft: #e8f7f4;
+      --shadow: 0 12px 34px rgba(25, 40, 65, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 18px 64px;
+      background:
+        linear-gradient(rgba(37, 99, 235, 0.025), rgba(37, 99, 235, 0)),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .wrap {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 28px;
+      align-items: end;
+      padding: 8px 4px 26px;
+    }
+
+    .eyebrow {
+      margin-bottom: 10px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.14;
+      letter-spacing: -0.5px;
+    }
+
+    .page-header p {
+      max-width: 720px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .header-badge {
+      min-width: 150px;
+      padding: 16px 18px;
+      border: 1px solid #cddcf7;
+      border-radius: 10px;
+      background: var(--blue-soft);
+    }
+
+    .header-badge span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .header-badge strong {
+      display: block;
+      margin-top: 4px;
+      color: #1d4ed8;
+      font-size: 21px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      margin-bottom: 22px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 24px 26px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .section-index {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+
+    .panel-head p {
+      max-width: 500px;
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      text-align: right;
+    }
+
+    .video-body {
+      padding: 22px 26px 24px;
+    }
+
+    .video-stage {
+      overflow: hidden;
+      border: 1px solid #111827;
+      border-radius: 10px;
+      background: #05070b;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #05070b;
+    }
+
+    .video-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 38px;
+      padding: 8px 15px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
+    }
+
+    .btn:hover {
+      border-color: #bcc9d9;
+      background: #f6f8fb;
+      transform: translateY(-1px);
+    }
+
+    .btn:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.18);
+      outline-offset: 2px;
+    }
+
+    .btn.primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    select {
+      min-height: 38px;
+      padding: 7px 30px 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .time-label {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chapter-nav {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .chapter-btn {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: 0.18s ease;
+    }
+
+    .chapter-btn:hover {
+      color: var(--text);
+      border-color: #bcc9d9;
+    }
+
+    .chapter-btn.active {
+      border-color: #bfd2f8;
+      background: var(--blue-soft);
+      color: #1d4ed8;
+    }
+
+    .interactive-body {
+      padding: 22px 26px 26px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .metric {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #f8fafc;
+    }
+
+    .metric span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric:nth-child(1) strong {
+      color: var(--blue);
+    }
+
+    .metric:nth-child(2) strong {
+      color: var(--gold);
+    }
+
+    .metric:nth-child(3) strong {
+      color: var(--green);
+    }
+
+    .metric:nth-child(4) strong {
+      color: var(--red);
+    }
+
+    .slider-shell {
+      display: grid;
+      grid-template-columns: auto minmax(180px, 1fr) auto;
+      gap: 15px;
+      align-items: center;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+      margin-bottom: 18px;
+    }
+
+    .slider-label {
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      margin: 0;
+      border-radius: 999px;
+      background: #dce8e6;
+      appearance: none;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 21px;
+      height: 21px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 1px 5px rgba(15, 118, 110, 0.45);
+      appearance: none;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 17px;
+      height: 17px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 1px 5px rgba(15, 118, 110, 0.45);
+    }
+
+    .bit-output {
+      min-width: 74px;
+      color: var(--green);
+      font-size: 19px;
+      font-weight: 850;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-block {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    .chart-head h3 {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .legend-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .legend-row span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 16px;
+      height: 3px;
+      border-radius: 999px;
+    }
+
+    .swatch.blue {
+      background: var(--blue);
+    }
+
+    .swatch.red {
+      background: var(--red);
+    }
+
+    .swatch.gold {
+      background: var(--gold);
+    }
+
+    .swatch.green {
+      background: var(--green);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      background: #ffffff;
+      touch-action: pan-y;
+    }
+
+    #cvSignal {
+      height: 320px;
+    }
+
+    #cvError {
+      height: 205px;
+    }
+
+    #cvSnr {
+      height: 250px;
+    }
+
+    .data-note {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--green);
+      border-radius: 0 8px 8px 0;
+      background: var(--green-soft);
+      color: #355f5b;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .data-note strong {
+      color: #0f5f59;
+      white-space: nowrap;
+    }
+
+    .principles-body {
+      padding: 22px 26px 26px;
+    }
+
+    .flow-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .flow-node {
+      min-width: 0;
+      padding: 13px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      text-align: center;
+    }
+
+    .flow-node small {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    .flow-node strong {
+      font-size: 13px;
+    }
+
+    .flow-arrow {
+      color: #94a3b8;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .principle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .principle {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #ffffff;
+    }
+
+    .principle strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .principle p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .formula-line {
+      margin: 16px 0 0;
+      padding: 13px 16px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 9px;
+      color: #334155;
+      font-family: "Times New Roman", serif;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 8px 4px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    footer a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 820px) {
+      .page-header {
+        grid-template-columns: 1fr;
+      }
+
+      .header-badge {
+        width: fit-content;
+        min-width: 180px;
+      }
+
+      .panel-head {
+        display: block;
+      }
+
+      .panel-head p {
+        margin-top: 10px;
+        text-align: left;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .principle-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-arrow {
+        transform: rotate(90deg);
+        line-height: 1;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 18px 10px 42px;
+      }
+
+      .panel-head,
+      .video-body,
+      .interactive-body,
+      .principles-body {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .video-toolbar {
+        align-items: stretch;
+      }
+
+      .video-toolbar .btn,
+      .speed-control,
+      .speed-control select {
+        flex: 1 1 auto;
+      }
+
+      .time-label {
+        width: 100%;
+        margin-left: 0;
+        padding-top: 3px;
+        text-align: right;
+      }
+
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slider-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .bit-output {
+        text-align: left;
+      }
+
+      .chart-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      #cvSignal {
+        height: 260px;
+      }
+
+      #cvError {
+        height: 190px;
+      }
+
+      #cvSnr {
+        height: 225px;
+      }
+
+      .data-note {
+        grid-template-columns: 1fr;
+      }
+
+      footer {
+        flex-direction: column;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">Digital Signal Processing · Interactive Lesson</div>
+        <h1>A/D 量化过程与误差</h1>
+        <p>
+          先通过动画观察取样、量化编码和误差注入，再拖动量化位数，
+          实时比较量化阶梯、误差波形与实际信噪比。
+        </p>
+      </div>
+      <div class="header-badge" aria-label="演示参数">
+        <span>采样范围</span>
+        <strong>0 — 4π</strong>
+        <span style="margin-top: 8px;">量化位数</span>
+        <strong>2 — 8 bit</strong>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="video-title">
+      <div class="panel-head">
+        <div class="section-label">
+          <span class="section-index">01</span>
+          <h2 id="video-title">动画讲解</h2>
+        </div>
+        <p>按照取样、量化编码、误差引入和完整框图四个阶段观看。</p>
+      </div>
+
+      <div class="video-body">
+        <div class="video-stage">
+          <video
+            id="lessonVideo"
+            controls
+            preload="metadata"
+            poster="ad_quantization_process_preview.png"
+          >
+            <source src="ad_quantization_process_demo_v2.mp4" type="video/mp4">
+            当前浏览器不支持 MP4 视频。
+          </video>
+        </div>
+
+        <div class="video-toolbar">
+          <button class="btn primary" id="playBtn" type="button">播放</button>
+          <button class="btn" id="restartBtn" type="button">从头播放</button>
+          <label class="speed-control">
+            <span>播放速度</span>
+            <select id="speedSelect">
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1.00×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.50×</option>
+            </select>
+          </label>
+          <span class="time-label" id="timeLabel">00:00 / 01:43</span>
+        </div>
+
+        <nav class="chapter-nav" id="chapterNav" aria-label="视频章节">
+          <button class="chapter-btn active" type="button" data-time="0">00:00 连续信号</button>
+          <button class="chapter-btn" type="button" data-time="15.5">00:15 取样</button>
+          <button class="chapter-btn" type="button" data-time="34">00:34 量化编码</button>
+          <button class="chapter-btn" type="button" data-time="56.5">00:56 误差引入</button>
+          <button class="chapter-btn" type="button" data-time="79.5">01:19 完整框图</button>
+        </nav>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="interactive-title">
+      <div class="panel-head">
+        <div class="section-label">
+          <span class="section-index">02</span>
+          <h2 id="interactive-title">量化交互演示</h2>
+        </div>
+        <p>拖动滑块改变字长。三张图会同步更新，计算逻辑与 Python 版本一致。</p>
+      </div>
+
+      <div class="interactive-body">
+        <div class="metric-grid" aria-live="polite">
+          <div class="metric">
+            <span>当前字长</span>
+            <strong id="metricBits">3 bit</strong>
+          </div>
+          <div class="metric">
+            <span>量化阶 q</span>
+            <strong id="metricQ">0.2500</strong>
+          </div>
+          <div class="metric">
+            <span>实际 SNR</span>
+            <strong id="metricSnr">19.1 dB</strong>
+          </div>
+          <div class="metric">
+            <span>误差峰值</span>
+            <strong id="metricPeak">0.1250</strong>
+          </div>
+        </div>
+
+        <div class="slider-shell">
+          <label class="slider-label" for="bitsSlider">量化位数 b</label>
+          <input
+            id="bitsSlider"
+            type="range"
+            min="2"
+            max="8"
+            step="1"
+            value="3"
+            aria-label="量化位数"
+          >
+          <output class="bit-output" id="bitOutput" for="bitsSlider">3 bit</output>
+        </div>
+
+        <div class="chart-stack">
+          <article class="chart-block">
+            <div class="chart-head">
+              <h3>时域：模拟信号与量化阶梯</h3>
+              <div class="legend-row">
+                <span><i class="swatch blue"></i>模拟信号</span>
+                <span><i class="swatch red"></i>量化信号</span>
+                <span><i class="swatch gold"></i>量化电平</span>
+              </div>
+            </div>
+            <canvas id="cvSignal" aria-label="模拟信号与量化阶梯图"></canvas>
+          </article>
+
+          <article class="chart-block">
+            <div class="chart-head">
+              <h3>量化误差 e(n) = xq(n) − x(n)</h3>
+              <div class="legend-row">
+                <span><i class="swatch gold"></i>误差波形</span>
+                <span>虚线：±q/2 边界</span>
+              </div>
+            </div>
+            <canvas id="cvError" aria-label="量化误差波形"></canvas>
+          </article>
+
+          <article class="chart-block">
+            <div class="chart-head">
+              <h3>信噪比随量化位数的变化</h3>
+              <div class="legend-row">
+                <span><i class="swatch green"></i>实际 SNR</span>
+                <span><i class="swatch red"></i>当前 b 值</span>
+              </div>
+            </div>
+            <canvas id="cvSnr" aria-label="信噪比曲线"></canvas>
+          </article>
+        </div>
+
+        <div class="data-note">
+          <strong id="levelSummary">3 bit：8 个量化电平</strong>
+          <span id="dynamicNote">位数较低时阶梯较粗，误差更明显。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="principle-title">
+      <div class="panel-head">
+        <div class="section-label">
+          <span class="section-index">03</span>
+          <h2 id="principle-title">过程速览</h2>
+        </div>
+        <p>量化误差不是单独出现的，它伴随取样和有限字长编码产生。</p>
+      </div>
+
+      <div class="principles-body">
+        <div class="flow-strip" aria-label="A/D 量化流程">
+          <div class="flow-node">
+            <small>CONTINUOUS</small>
+            <strong>连续信号</strong>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node">
+            <small>SAMPLE</small>
+            <strong>取样</strong>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node">
+            <small>QUANTIZE</small>
+            <strong>量化编码</strong>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node">
+            <small>ERROR</small>
+            <strong>加入 e(n)</strong>
+          </div>
+        </div>
+
+        <div class="principle-grid">
+          <article class="principle">
+            <strong>取样：只保留离散时刻</strong>
+            <p>连续信号被按照固定采样间隔读取，时间轴从连续变成离散。</p>
+          </article>
+          <article class="principle">
+            <strong>量化：数值吸附到刻度</strong>
+            <p>有限字长无法保存无限精度的小数，只能映射到最近的量化电平。</p>
+          </article>
+          <article class="principle">
+            <strong>误差：真实值与量化值之差</strong>
+            <p>字长越短，量化阶越大，误差波形越明显；增加位数会提高实际 SNR。</p>
+          </article>
+        </div>
+
+        <p class="formula-line">
+          e(n) = x<sub>q</sub>(n) − x(n)
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      <span>交互计算对应 <a href="adc_quantization_snr_matplotlib.py">adc_quantization_snr_matplotlib.py</a>。</span>
+      <span>量化范围固定为 [-1, 1]，采用四舍五入并自动计算实际 SNR。</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ================= 视频章节与播放控制 =================
+      const video = document.getElementById("lessonVideo");
+      const playBtn = document.getElementById("playBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const speedSelect = document.getElementById("speedSelect");
+      const timeLabel = document.getElementById("timeLabel");
+      const chapterButtons = [...document.querySelectorAll(".chapter-btn")];
+
+      function formatTime(seconds) {
+        if (!Number.isFinite(seconds)) return "00:00";
+        const total = Math.max(0, Math.floor(seconds));
+        const minutes = String(Math.floor(total / 60)).padStart(2, "0");
+        const rest = String(total % 60).padStart(2, "0");
+        return `${minutes}:${rest}`;
+      }
+
+      function updateTimeLabel() {
+        const duration = Number.isFinite(video.duration)
+          ? video.duration
+          : 103.53;
+        timeLabel.textContent =
+          `${formatTime(video.currentTime)} / ${formatTime(duration)}`;
+      }
+
+      async function toggleVideo() {
+        if (video.paused) {
+          try {
+            await video.play();
+          } catch (error) {
+            console.warn("浏览器阻止了自动播放。", error);
+          }
+        } else {
+          video.pause();
+        }
+      }
+
+      playBtn.addEventListener("click", toggleVideo);
+
+      restartBtn.addEventListener("click", async () => {
+        video.currentTime = 0;
+        try {
+          await video.play();
+        } catch (error) {
+          console.warn("浏览器阻止了自动播放。", error);
+        }
+      });
+
+      speedSelect.addEventListener("change", () => {
+        video.playbackRate = Number(speedSelect.value);
+      });
+
+      video.addEventListener("play", () => {
+        playBtn.textContent = "暂停";
+      });
+
+      video.addEventListener("pause", () => {
+        playBtn.textContent = "播放";
+      });
+
+      video.addEventListener("timeupdate", () => {
+        updateTimeLabel();
+
+        let activeIndex = 0;
+        chapterButtons.forEach((button, index) => {
+          if (video.currentTime >= Number(button.dataset.time)) {
+            activeIndex = index;
+          }
+        });
+        chapterButtons.forEach((button, index) => {
+          button.classList.toggle("active", index === activeIndex);
+        });
+      });
+
+      video.addEventListener("loadedmetadata", updateTimeLabel);
+
+      chapterButtons.forEach((button) => {
+        button.addEventListener("click", async () => {
+          video.currentTime = Number(button.dataset.time);
+          try {
+            await video.play();
+          } catch (error) {
+            console.warn("浏览器阻止了自动播放。", error);
+          }
+        });
+      });
+
+      // ================= 量化计算 =================
+      const slider = document.getElementById("bitsSlider");
+      const bitOutput = document.getElementById("bitOutput");
+      const metricBits = document.getElementById("metricBits");
+      const metricQ = document.getElementById("metricQ");
+      const metricSnr = document.getElementById("metricSnr");
+      const metricPeak = document.getElementById("metricPeak");
+      const levelSummary = document.getElementById("levelSummary");
+      const dynamicNote = document.getElementById("dynamicNote");
+      const cvSignal = document.getElementById("cvSignal");
+      const cvError = document.getElementById("cvError");
+      const cvSnr = document.getElementById("cvSnr");
+
+      const SAMPLE_COUNT = 801;
+      const T_MIN = 0;
+      const T_MAX = 4 * Math.PI;
+      const time = new Float64Array(SAMPLE_COUNT);
+      const signal = new Float64Array(SAMPLE_COUNT);
+
+      for (let index = 0; index < SAMPLE_COUNT; index += 1) {
+        const value = T_MIN +
+          (T_MAX - T_MIN) * index / (SAMPLE_COUNT - 1);
+        time[index] = value;
+        signal[index] = Math.sin(value);
+      }
+
+      const signalPower = signal.reduce(
+        (sum, value) => sum + value * value,
+        0
+      ) / signal.length;
+
+      function quantize(bits) {
+        const levelCount = 2 ** bits;
+        const q = 2 / levelCount;
+        const levels = new Float64Array(levelCount);
+        const quantized = new Float64Array(SAMPLE_COUNT);
+        const error = new Float64Array(SAMPLE_COUNT);
+
+        for (let index = 0; index < levelCount; index += 1) {
+          levels[index] = -1 + q / 2 + q * index;
+        }
+
+        for (let index = 0; index < SAMPLE_COUNT; index += 1) {
+          const levelIndex = Math.min(
+            levelCount - 1,
+            Math.max(
+              0,
+              Math.floor((signal[index] + 1) / q)
+            )
+          );
+          quantized[index] = levels[levelIndex];
+          error[index] = quantized[index] - signal[index];
+        }
+
+        let noisePower = 0;
+        let peak = 0;
+        for (let index = 0; index < SAMPLE_COUNT; index += 1) {
+          noisePower += error[index] * error[index];
+          peak = Math.max(peak, Math.abs(error[index]));
+        }
+        noisePower /= SAMPLE_COUNT;
+
+        return {
+          bits,
+          q,
+          levels,
+          quantized,
+          error,
+          peak,
+          noisePower,
+          snr: 10 * Math.log10(
+            signalPower / Math.max(noisePower, 1e-20)
+          )
+        };
+      }
+
+      const bitsValues = Array.from({ length: 7 }, (_, index) => index + 2);
+      const snrCurve = bitsValues.map((bits) => quantize(bits).snr);
+
+      // ================= Canvas 通用绘图 =================
+      function prepareCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(1, rect.width);
+        const height = Math.max(1, rect.height);
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+
+        const context = canvas.getContext("2d");
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, width, height);
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
+
+        return { context, width, height };
+      }
+
+      function getPlotBounds(width, height, bottomPadding = null) {
+        const compact = width < 560;
+        const resolvedBottomPadding = bottomPadding ??
+          (compact ? 34 : 38);
+        return {
+          left: compact ? 48 : 60,
+          right: width - 18,
+          top: 18,
+          bottom: height - resolvedBottomPadding,
+          compact
+        };
+      }
+
+      function drawGrid(context, plot, xTicks, yTicks) {
+        context.save();
+        context.strokeStyle = "#e4eaf1";
+        context.lineWidth = 1;
+        context.setLineDash([4, 5]);
+
+        xTicks.forEach((x) => {
+          context.beginPath();
+          context.moveTo(x, plot.top);
+          context.lineTo(x, plot.bottom);
+          context.stroke();
+        });
+
+        yTicks.forEach((y) => {
+          context.beginPath();
+          context.moveTo(plot.left, y);
+          context.lineTo(plot.right, y);
+          context.stroke();
+        });
+
+        context.restore();
+      }
+
+      function drawAxes(context, plot, xLabels, yLabels, xPositions, yPositions) {
+        context.save();
+        context.strokeStyle = "#94a3b8";
+        context.lineWidth = 1.25;
+        context.beginPath();
+        context.moveTo(plot.left, plot.top);
+        context.lineTo(plot.left, plot.bottom);
+        context.lineTo(plot.right + 7, plot.bottom);
+        context.stroke();
+
+        context.fillStyle = "#526176";
+        context.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+        context.textAlign = "center";
+        context.textBaseline = "top";
+        xLabels.forEach((label, index) => {
+          context.fillText(label, xPositions[index], plot.bottom + 10);
+        });
+
+        context.textAlign = "right";
+        context.textBaseline = "middle";
+        yLabels.forEach((label, index) => {
+          context.fillText(label, plot.left - 8, yPositions[index]);
+        });
+        context.restore();
+      }
+
+      function drawSeries(context, xs, values, mapX, mapY, color, lineWidth) {
+        context.beginPath();
+        for (let index = 0; index < xs.length; index += 1) {
+          const x = mapX(xs[index]);
+          const y = mapY(values[index]);
+          if (index === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
+        context.strokeStyle = color;
+        context.lineWidth = lineWidth;
+        context.lineJoin = "round";
+        context.lineCap = "round";
+        context.stroke();
+      }
+
+      function piTickLabels(compact) {
+        if (compact) return ["0", "2π", "4π"];
+        return ["0", "π", "2π", "3π", "4π"];
+      }
+
+      function piTickPositions(mapX, compact) {
+        if (compact) {
+          return [0, 2 * Math.PI, 4 * Math.PI].map(mapX);
+        }
+        return [0, Math.PI, 2 * Math.PI, 3 * Math.PI, 4 * Math.PI].map(mapX);
+      }
+
+      // ================= 图一：信号与量化阶梯 =================
+      function drawSignal(data) {
+        const { context, width, height } = prepareCanvas(cvSignal);
+        const plot = getPlotBounds(width, height);
+        const plotWidth = plot.right - plot.left;
+        const plotHeight = plot.bottom - plot.top;
+
+        const mapX = (value) =>
+          plot.left + (value - T_MIN) / (T_MAX - T_MIN) * plotWidth;
+        const mapY = (value) =>
+          plot.top + (1.28 - value) / 2.56 * plotHeight;
+
+        const xPositions = piTickPositions(mapX, plot.compact);
+        const yValues = [-1, -0.5, 0, 0.5, 1];
+        drawGrid(
+          context,
+          plot,
+          xPositions,
+          yValues.map(mapY)
+        );
+
+        context.save();
+        context.strokeStyle = "rgba(217, 119, 6, 0.34)";
+        context.lineWidth = 1;
+        context.setLineDash([5, 5]);
+        data.levels.forEach((level) => {
+          context.beginPath();
+          context.moveTo(plot.left, mapY(level));
+          context.lineTo(plot.right, mapY(level));
+          context.stroke();
+        });
+        context.restore();
+
+        drawSeries(
+          context,
+          time,
+          signal,
+          mapX,
+          mapY,
+          "#2563eb",
+          2.15
+        );
+        drawSeries(
+          context,
+          time,
+          data.quantized,
+          mapX,
+          mapY,
+          "#dc2626",
+          1.55
+        );
+
+        drawAxes(
+          context,
+          plot,
+          piTickLabels(plot.compact),
+          ["-1", "-0.5", "0", "0.5", "1"],
+          xPositions,
+          yValues.map(mapY)
+        );
+      }
+
+      // ================= 图二：量化误差 =================
+      function drawError(data) {
+        const { context, width, height } = prepareCanvas(cvError);
+        const plot = getPlotBounds(width, height);
+        const plotWidth = plot.right - plot.left;
+        const plotHeight = plot.bottom - plot.top;
+        const yLimit = 0.28;
+
+        const mapX = (value) =>
+          plot.left + (value - T_MIN) / (T_MAX - T_MIN) * plotWidth;
+        const mapY = (value) =>
+          plot.top + (yLimit - value) / (2 * yLimit) * plotHeight;
+
+        const xPositions = piTickPositions(mapX, plot.compact);
+        const yValues = [-0.2, -0.1, 0, 0.1, 0.2];
+        drawGrid(context, plot, xPositions, yValues.map(mapY));
+
+        context.save();
+        context.strokeStyle = "#f59e0b";
+        context.lineWidth = 1.3;
+        context.setLineDash([6, 5]);
+        [data.q / 2, -data.q / 2].forEach((value) => {
+          context.beginPath();
+          context.moveTo(plot.left, mapY(value));
+          context.lineTo(plot.right, mapY(value));
+          context.stroke();
+        });
+        context.restore();
+
+        drawSeries(
+          context,
+          time,
+          data.error,
+          mapX,
+          mapY,
+          "#d97706",
+          1.45
+        );
+
+        drawAxes(
+          context,
+          plot,
+          piTickLabels(plot.compact),
+          ["-0.2", "-0.1", "0", "0.1", "0.2"],
+          xPositions,
+          yValues.map(mapY)
+        );
+      }
+
+      // ================= 图三：SNR 曲线 =================
+      function drawSnr(activeBits) {
+        const { context, width, height } = prepareCanvas(cvSnr);
+        const plot = getPlotBounds(
+          width,
+          height,
+          width < 560 ? 50 : 54
+        );
+        const plotWidth = plot.right - plot.left;
+        const plotHeight = plot.bottom - plot.top;
+        const xMin = 1.65;
+        const xMax = 8.35;
+        const yMin = 10;
+        const yMax = 55;
+
+        const mapX = (value) =>
+          plot.left + (value - xMin) / (xMax - xMin) * plotWidth;
+        const mapY = (value) =>
+          plot.top + (yMax - value) / (yMax - yMin) * plotHeight;
+
+        const xValues = [2, 3, 4, 5, 6, 7, 8];
+        const yValues = [10, 20, 30, 40, 50];
+        drawGrid(
+          context,
+          plot,
+          xValues.map(mapX),
+          yValues.map(mapY)
+        );
+
+        drawSeries(
+          context,
+          bitsValues,
+          snrCurve,
+          mapX,
+          mapY,
+          "#0f766e",
+          2.2
+        );
+
+        bitsValues.forEach((bits, index) => {
+          context.beginPath();
+          context.arc(
+            mapX(bits),
+            mapY(snrCurve[index]),
+            4.2,
+            0,
+            Math.PI * 2
+          );
+          context.fillStyle = "#0f766e";
+          context.fill();
+          context.strokeStyle = "#ffffff";
+          context.lineWidth = 1.2;
+          context.stroke();
+        });
+
+        const activeIndex = bitsValues.indexOf(activeBits);
+        const activeSnr = snrCurve[activeIndex];
+        context.save();
+        context.strokeStyle = "rgba(220, 38, 38, 0.28)";
+        context.setLineDash([4, 4]);
+        context.beginPath();
+        context.moveTo(mapX(activeBits), plot.top);
+        context.lineTo(mapX(activeBits), plot.bottom);
+        context.stroke();
+        context.restore();
+
+        context.beginPath();
+        context.arc(
+          mapX(activeBits),
+          mapY(activeSnr),
+          6.2,
+          0,
+          Math.PI * 2
+        );
+        context.fillStyle = "#dc2626";
+        context.fill();
+        context.strokeStyle = "#ffffff";
+        context.lineWidth = 2;
+        context.stroke();
+
+        drawAxes(
+          context,
+          plot,
+          xValues.map((value) => String(value)),
+          yValues.map((value) => String(value)),
+          xValues.map(mapX),
+          yValues.map(mapY)
+        );
+
+        context.save();
+        context.fillStyle = "#526176";
+        context.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "top";
+        context.fillText("量化位数 b (bit)", (plot.left + plot.right) / 2, height - 18);
+
+        context.translate(15, (plot.top + plot.bottom) / 2);
+        context.rotate(-Math.PI / 2);
+        context.textBaseline = "middle";
+        context.fillText("SNR (dB)", 0, 0);
+        context.restore();
+      }
+
+      function updateInteractiveDemo() {
+        const bits = Number(slider.value);
+        const data = quantize(bits);
+        const levelCount = 2 ** bits;
+
+        bitOutput.textContent = `${bits} bit`;
+        metricBits.textContent = `${bits} bit`;
+        metricQ.textContent = data.q.toFixed(4);
+        metricSnr.textContent = `${data.snr.toFixed(1)} dB`;
+        metricPeak.textContent = data.peak.toFixed(4);
+        levelSummary.textContent = `${bits} bit：${levelCount} 个量化电平`;
+
+        if (bits <= 3) {
+          dynamicNote.textContent =
+            "量化台阶较粗，误差波动明显；增加字长可快速改善。";
+        } else if (bits <= 5) {
+          dynamicNote.textContent =
+            "量化误差正在减小，SNR 继续上升。";
+        } else {
+          dynamicNote.textContent =
+            "阶梯已经较密，误差幅度很小，实际 SNR 接近 50 dB。";
+        }
+
+        drawSignal(data);
+        drawError(data);
+        drawSnr(bits);
+      }
+
+      slider.addEventListener("input", updateInteractiveDemo);
+
+      let resizeFrame = 0;
+      window.addEventListener("resize", () => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(updateInteractiveDemo);
+      });
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateInteractiveDemo);
+      } else {
+        updateInteractiveDemo();
+      }
+
+      window.addEventListener("load", updateInteractiveDemo);
+      updateTimeLabel();
+    })();
+  </script>
+</body>
+</html>

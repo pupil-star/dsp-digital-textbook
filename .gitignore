@@ -1,0 +1,9 @@
+# 部署到 GitHub Pages 时不提交本地验证报告与临时截图
+validation-report.json
+conversion-report.json
+new-chapters-preview.json
+preview_*.png
+.dom_*.html
+.edge_*.txt
+.video_*.html
+.video_*.txt

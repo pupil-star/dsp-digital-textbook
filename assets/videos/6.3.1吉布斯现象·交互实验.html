@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>吉布斯现象 · 交互实验</title>
+  <style>
+    :root{--ink:#17243a;--ink-soft:#33445e;--muted:#6e7d93;--canvas:#f2f5fb;--surface:#fff;--surface-soft:#f8faff;--border:#e2e8f1;--brand:#315cf6;--brand-deep:#2447c9;--brand-soft:#edf1ff;--red:#d1495b;--red-soft:#fff0f2;--orange:#f4a261;--amber:#d69217;--amber-soft:#fff7e6;--green:#0f9f80;--green-soft:#e9f8f4;--shadow-sm:0 8px 24px rgba(31,51,91,.06);--shadow-md:0 22px 60px rgba(28,47,86,.10);--radius-lg:26px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}
+    body{margin:0;min-width:320px;color:var(--ink);background:radial-gradient(circle at 8% 2%,rgba(74,111,255,.09),transparent 28rem),radial-gradient(circle at 93% 32%,rgba(21,179,153,.07),transparent 27rem),linear-gradient(180deg,#f7f9fd 0%,var(--canvas) 44%,#f5f7fc 100%);font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}button{color:inherit}
+    .page-shell{width:min(1440px,calc(100% - 48px));margin:0 auto;padding:28px 0 42px}
+    .hero{position:relative;min-height:300px;overflow:hidden;display:flex;align-items:center;padding:46px 54px 72px;color:#fff;border-radius:34px;background:radial-gradient(circle at 82% 20%,rgba(84,136,255,.28),transparent 23rem),radial-gradient(circle at 98% 96%,rgba(21,179,153,.15),transparent 22rem),linear-gradient(135deg,#0b1930 0%,#11264a 58%,#15345e 100%);box-shadow:0 26px 74px rgba(16,39,82,.22);isolation:isolate}
+    .hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.32;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,#000,transparent 82%)}
+    .hero::after{content:"";position:absolute;right:35px;bottom:-105px;z-index:-1;width:330px;height:330px;border:1px solid rgba(255,255,255,.1);border-radius:50%;box-shadow:0 0 0 46px rgba(255,255,255,.025),0 0 0 92px rgba(255,255,255,.018)}
+    .hero-copy{position:relative;z-index:2;width:min(760px,72%)}
+    .eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:22px;color:rgba(223,233,255,.76);font-size:12px;font-weight:650;letter-spacing:.14em;text-transform:uppercase}
+    .eyebrow strong{min-height:28px;display:inline-flex;align-items:center;padding:0 11px;color:#dce7ff;border:1px solid rgba(183,206,255,.25);border-radius:999px;background:rgba(121,156,241,.1);font-size:11px;letter-spacing:.11em}
+    .eyebrow-line{width:32px;height:1px;background:rgba(206,222,255,.35)}
+    .hero h1{margin:0;font-size:clamp(42px,5.2vw,72px);line-height:1.05;font-weight:720;letter-spacing:-.045em}
+    .hero h1 span{display:inline-block;margin-left:14px;color:#9db9ff;font-size:.47em;font-weight:620;letter-spacing:.02em;vertical-align:.26em}
+    .hero-copy>p{max-width:630px;margin:20px 0 0;color:rgba(225,234,252,.78);font-size:16px;line-height:1.8}
+    .hero-equation{display:inline-flex;align-items:center;gap:18px;margin-top:27px;padding:11px 18px;border:1px solid rgba(193,212,255,.16);border-radius:13px;background:rgba(255,255,255,.06)}
+    .hero-equation span{color:rgba(219,231,255,.62);font-size:12px}.hero-equation em{color:#fff;font-family:"Cambria Math",Cambria,serif;font-size:20px;font-style:normal;font-weight:600}
+    .hero-wave{position:absolute;right:22px;top:50%;width:min(42%,560px);transform:translateY(-50%);opacity:.96;pointer-events:none}
+    .overview-card{position:relative;z-index:4;width:calc(100% - 76px);margin:-39px auto 0;display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) minmax(300px,1.65fr);overflow:hidden;border:1px solid rgba(225,230,240,.92);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-md)}
+    .metric{min-width:0;padding:22px 20px 20px;border-right:1px solid var(--border)}
+    .metric-label{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
+    .metric-label i{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+    .metric strong{display:flex;align-items:baseline;gap:5px;font-size:23px;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+    .metric strong small{color:var(--muted);font-size:12px;font-weight:550}
+    .status-summary{display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(135deg,#f7fbfa,#f4f8ff);transition:background .18s ease}
+    .status-summary-icon{flex:0 0 auto;display:grid;width:42px;height:42px;place-items:center;border-radius:14px;color:var(--green);background:var(--green-soft);font-size:20px;font-weight:800}
+    .status-summary-copy{min-width:0}.status-summary-copy strong{display:block;margin-bottom:4px;font-size:14px}.status-summary-copy span{color:var(--muted);font-size:12px;line-height:1.55}
+    .status-summary.is-warning{background:linear-gradient(135deg,#fffbf2,#fffdf8)}.status-summary.is-warning .status-summary-icon{color:var(--amber);background:var(--amber-soft)}
+    .workspace{display:grid;grid-template-columns:326px minmax(0,1fr);gap:22px;align-items:stretch;margin-top:24px}
+    .control-panel,.plot-panel{border:1px solid var(--border);background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm)}
+    .control-panel{display:flex;flex-direction:column;padding:26px 24px 22px;border-radius:var(--radius-lg)}
+    .panel-kicker{margin-bottom:7px;color:var(--brand);font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}.panel-title{margin:0;font-size:20px;line-height:1.3;font-weight:720}.panel-subtitle{margin:7px 0 20px;color:var(--muted);font-size:12px;line-height:1.6}
+    .control-group{padding:17px 0 18px;border-top:1px solid var(--border)}.control-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}.control-heading label{color:var(--ink-soft);font-size:13px;font-weight:650}
+    .value-pill{min-width:72px;padding:6px 9px;color:var(--brand-deep);border:1px solid #dfe6ff;border-radius:9px;background:var(--brand-soft);font-size:12px;font-weight:720;text-align:center;font-variant-numeric:tabular-nums}
+    .window-stack{display:grid;gap:8px}.window-option{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft);cursor:pointer;transition:.16s ease}.window-option:hover{border-color:#cbd7ff;transform:translateY(-1px)}.window-option input{position:absolute;opacity:0;pointer-events:none}
+    .radio-dot{width:18px;height:18px;border:2px solid #cbd4e3;border-radius:50%;position:relative}.radio-dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand);transform:scale(0);transition:transform .16s ease}.window-option:has(input:checked){border-color:#bfcfff;background:var(--brand-soft)}.window-option:has(input:checked) .radio-dot{border-color:var(--brand)}.window-option:has(input:checked) .radio-dot::after{transform:scale(1)}
+    .window-name{font-size:13px;font-weight:700}.window-desc{display:block;margin-top:2px;color:var(--muted);font-size:10px}.window-icon{width:46px;height:22px}.window-icon path{fill:none;stroke:var(--brand);stroke-width:2;stroke-linecap:round}
+    input[type=range]{--fill:14%;width:100%;height:20px;margin:0;appearance:none;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--brand) var(--fill),#e5e9f2 var(--fill))}input[type=range]::-webkit-slider-thumb{width:19px;height:19px;margin-top:-6.5px;appearance:none;border:3px solid #fff;border-radius:50%;background:var(--brand);box-shadow:0 2px 9px rgba(49,92,246,.38)}input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#e5e9f2}input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--brand)}input[type=range]::-moz-range-thumb{width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:var(--brand)}
+    .range-scale{display:flex;justify-content:space-between;margin-top:6px;color:#96a1b2;font-size:10px}.parameter-note{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.55}.parameter-note b{color:var(--ink-soft)}
+    .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.preset-btn,.reset-btn{border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;transition:.16s ease}.preset-btn{padding:8px 4px;color:var(--ink-soft);font-size:11px;font-weight:650}.preset-btn:hover{color:var(--brand);border-color:#c9d5ff;background:#f7f9ff}.preset-btn.is-active{color:var(--brand-deep);border-color:#c7d5ff;background:var(--brand-soft)}.reset-btn{width:100%;min-height:42px;margin-top:auto;color:var(--ink-soft);background:var(--surface-soft);font-size:12px;font-weight:680}.reset-btn:hover{color:var(--brand);border-color:#cbd7ff;background:var(--brand-soft)}
+    .plot-panel{min-width:0;padding:25px 24px 20px;border-radius:var(--radius-lg)}.plot-header{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:16px}.plot-heading{min-width:0}.plot-heading .panel-subtitle{margin-bottom:0}
+    .legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 14px;padding-top:4px}.legend-item{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;white-space:nowrap}.swatch{display:inline-block;width:18px;height:8px;position:relative}.swatch::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;border-radius:2px;background:var(--swatch-color,var(--brand))}.swatch.dashed::before{background:repeating-linear-gradient(90deg,var(--swatch-color) 0 4px,transparent 4px 7px)}.swatch.fill::before{top:1px;height:6px;opacity:.45}
+    .status-banner{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;margin-bottom:12px;border:1px solid #dcefe9;border-radius:13px;background:var(--green-soft)}.status-banner.is-warning{border-color:#f3e1ba;background:var(--amber-soft)}.status-icon{display:grid;flex:0 0 auto;width:30px;height:30px;place-items:center;border-radius:9px;color:#fff;background:var(--green);font-size:15px;font-weight:800}.is-warning .status-icon{background:var(--amber)}.status-copy{flex:1;min-width:0}.status-copy strong{display:block;margin-bottom:2px;font-size:12px}.status-copy span{display:block;color:var(--muted);font-size:10.5px;line-height:1.5}.window-tag{flex:0 0 auto;padding:7px 10px;color:var(--green);border:1px solid rgba(15,159,128,.2);border-radius:9px;background:rgba(255,255,255,.58);font-size:11px;font-weight:700}.is-warning .window-tag{color:#94620b;border-color:rgba(214,146,23,.22)}
+    .plot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.chart-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:#fff}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-soft)}.chart-head h3{margin:0;font-size:12.5px;line-height:1.4;font-weight:720}.chart-head span{color:var(--muted);font-size:10px;white-space:nowrap}.chart-canvas{display:block;width:100%;height:292px;background:#fff;touch-action:pan-y}#timeCanvas{height:310px}#dbCanvas{height:270px}#spectrumCanvas{height:270px}.info-card{min-height:318px}.info-body{padding:15px 16px 16px}.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.info-cell{padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft)}.info-cell span{display:block;margin-bottom:4px;color:var(--muted);font-size:10px}.info-cell strong{display:block;font-size:14px;font-variant-numeric:tabular-nums}.info-cell.accent strong{color:var(--red)}
+    .area-section{margin-top:13px}.area-labels{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:var(--muted);font-size:10px}.area-labels b{color:var(--ink-soft);font-variant-numeric:tabular-nums}.area-bar{display:flex;height:11px;overflow:hidden;border-radius:999px;background:#e7ecf4}.area-main{background:var(--orange);width:50%;transition:width .18s ease}.area-side{background:#8fb8f7;flex:1}.area-caption{margin:9px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+    .insight-bar{display:flex;align-items:center;gap:11px;margin-top:14px;padding:12px 14px;border:1px solid #dfe6ff;border-radius:13px;background:var(--brand-soft);color:var(--ink-soft);font-size:11px;line-height:1.55}.insight-bar.is-warning{border-color:#f3e1ba;background:var(--amber-soft)}.insight-icon{display:grid;flex:0 0 auto;width:28px;height:28px;place-items:center;border-radius:9px;color:#fff;background:var(--brand);font-weight:800;font-size:14px}.is-warning .insight-icon{background:var(--amber)}
+    @media(max-width:1080px){.hero-copy{width:72%}.overview-card{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--border)}.status-summary{grid-column:1/-1}.workspace{grid-template-columns:290px minmax(0,1fr)}.plot-grid{grid-template-columns:1fr}}
+    @media(max-width:780px){.page-shell{width:min(100% - 22px,1440px);padding-top:12px}.hero{min-height:330px;padding:32px 24px 68px;border-radius:24px}.hero-copy{width:100%}.hero h1{font-size:42px}.hero h1 span{display:block;margin:8px 0 0;font-size:.45em}.hero-wave{right:-115px;width:330px;opacity:.42}.overview-card{width:calc(100% - 22px);border-radius:18px}.metric{padding:17px 15px}.metric strong{font-size:20px}.workspace{grid-template-columns:1fr;margin-top:16px}.control-panel{padding:22px 20px}.plot-panel{padding:21px 14px 16px}.plot-header{flex-direction:column;gap:10px}.legend{justify-content:flex-start}.chart-canvas,#timeCanvas,#spectrumCanvas,#dbCanvas{height:280px}}
+    @media(max-width:520px){.overview-card{grid-template-columns:1fr}.metric{border-right:0;border-bottom:1px solid var(--border)}.status-summary{grid-column:auto}.plot-grid,.info-grid{grid-template-columns:1fr}.status-banner{align-items:flex-start;flex-wrap:wrap}.window-tag{margin-left:42px}}
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><strong>DSP · 交互实验</strong><span class="eyebrow-line"></span><span>Gibbs Phenomenon</span></div>
+        <h1>吉布斯现象 <span>交互实验</span></h1>
+        <p>用有限项傅里叶级数逼近方波，观察过冲、主瓣、旁瓣与频谱衰减。切换窗函数或改变截断项数 N，所有图形与指标都会实时重算。</p>
+        <div class="hero-equation"><span>截断级数</span><em>s<sub>N</sub>(t) = (4/π) Σ w<sub>k</sub> sin(2πkt) / k</em></div>
+      </div>
+      <svg class="hero-wave" viewBox="0 0 560 260" aria-label="方波与吉布斯过冲示意">
+        <defs><linearGradient id="heroGlow" x1="0" x2="1"><stop offset="0" stop-color="#7ba5ff" stop-opacity="0"/><stop offset=".5" stop-color="#9dbbff"/><stop offset="1" stop-color="#7ba5ff" stop-opacity="0"/></linearGradient></defs>
+        <path d="M30 198 C65 198 68 55 99 55 C125 55 127 86 135 86 C142 86 143 55 168 55 C188 55 190 74 196 74 C202 74 203 55 226 55 C255 55 255 198 286 198 C318 198 320 55 351 55 C376 55 378 86 386 86 C394 86 394 55 418 55 C438 55 440 74 447 74 C453 74 455 55 478 55 C510 55 510 198 538 198" fill="none" stroke="url(#heroGlow)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M30 198 L270 198 L270 55 L538 55" fill="none" stroke="#a9c0ff" stroke-width="2" stroke-dasharray="8 9" opacity=".45"/>
+      </svg>
+    </header>
+
+    <section class="overview-card" aria-label="实时概览">
+      <div class="metric"><div class="metric-label"><i></i>窗长</div><strong><span id="metricLength">24</span><small>点 · 2N</small></strong></div>
+      <div class="metric"><div class="metric-label"><i></i>最高谐波次数</div><strong><span id="metricHarmonic">23</span><small>次</small></strong></div>
+      <div class="metric"><div class="metric-label"><i></i>最大过冲</div><strong><span id="metricOvershoot">8.95</span><small>%</small></strong></div>
+      <div class="metric"><div class="metric-label"><i></i>峰值旁瓣电平</div><strong><span id="metricSidelobe">−13.3</span><small>dB</small></strong></div>
+      <div class="status-summary" id="summary">
+        <div class="status-summary-icon" id="summaryIcon">!</div>
+        <div class="status-summary-copy"><strong id="summaryTitle">矩形窗：吉布斯过冲明显</strong><span id="summaryText">增加 N 会让过渡带变窄，但峰值过冲不会消失。</span></div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="control-panel">
+        <div class="panel-kicker">Control Panel</div><h2 class="panel-title">实验参数</h2><p class="panel-subtitle">调整窗函数和截断项数，实时观察频域变化。</p>
+        <div class="control-group">
+          <div class="control-heading"><label>窗函数类型</label><span class="value-pill" id="windowPill">矩形窗</span></div>
+          <div class="window-stack">
+            <label class="window-option"><input type="radio" name="window" value="rectangular" checked><span class="radio-dot"></span><span><span class="window-name">矩形窗</span><span class="window-desc">旁瓣高，过冲最典型</span></span><svg class="window-icon" viewBox="0 0 46 22"><path d="M3 19V3H43V19"/></svg></label>
+            <label class="window-option"><input type="radio" name="window" value="hann"><span class="radio-dot"></span><span><span class="window-name">Hann 窗</span><span class="window-desc">旁瓣衰减快，主瓣较宽</span></span><svg class="window-icon" viewBox="0 0 46 22"><path d="M3 19C12 19 14 3 23 3S34 19 43 19"/></svg></label>
+            <label class="window-option"><input type="radio" name="window" value="hamming"><span class="radio-dot"></span><span><span class="window-name">Hamming 窗</span><span class="window-desc">第一旁瓣低，近似等波纹</span></span><svg class="window-icon" viewBox="0 0 46 22"><path d="M3 17C11 17 15 5 23 5S35 17 43 17"/></svg></label>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-heading"><label for="nSlider">N · 最高奇次谐波</label><span class="value-pill" id="nValue">12</span></div>
+          <input id="nSlider" type="range" min="6" max="50" step="1" value="12">
+          <div class="range-scale"><span>6</span><span>20</span><span>35</span><span>50</span></div>
+          <p class="parameter-note">窗长 <b>L = 2N</b>，最高谐波次数 <b>2N−1</b>。</p>
+        </div>
+        <div class="control-group">
+          <div class="control-heading"><label>快速预设</label></div>
+          <div class="preset-row"><button class="preset-btn" data-n="6" type="button">N=6</button><button class="preset-btn is-active" data-n="12" type="button">N=12</button><button class="preset-btn" data-n="24" type="button">N=24</button><button class="preset-btn" data-n="50" type="button">N=50</button></div>
+        </div>
+        <button class="reset-btn" id="resetButton" type="button">↺ 恢复默认参数</button>
+      </aside>
+
+      <section class="plot-panel">
+        <div class="plot-header">
+          <div class="plot-heading"><div class="panel-kicker">Live Visualization</div><h2 class="panel-title">时域与频域实时波形</h2><p class="panel-subtitle">计算参数与 Matplotlib 脚本保持一致，FFT 长度 16384。</p></div>
+          <div class="legend"><span class="legend-item"><i class="swatch dashed" style="--swatch-color:#8a94a6"></i>原方波</span><span class="legend-item"><i class="swatch" style="--swatch-color:#d1495b"></i>截断级数</span><span class="legend-item"><i class="swatch fill" style="--swatch-color:#f4a261"></i>主瓣 / 过冲</span><span class="legend-item"><i class="swatch" style="--swatch-color:#4f8ef7"></i>频谱曲线</span></div>
+        </div>
+        <div class="status-banner" id="statusBanner">
+          <div class="status-icon" id="statusIcon">!</div><div class="status-copy"><strong id="statusTitle">矩形窗：吉布斯现象最典型</strong><span id="statusDescription">增大 N 只缩窄主瓣和过渡带，约 8.95% 的极限过冲仍会保留。</span></div><span class="window-tag" id="windowTag">矩形窗</span>
+        </div>
+        <div class="plot-grid">
+          <article class="chart-card"><div class="chart-head"><h3>时域：截断傅里叶级数与吉布斯现象</h3><span>t/T</span></div><canvas id="timeCanvas" class="chart-canvas" aria-label="时域波形"></canvas></article>
+          <article class="chart-card"><div class="chart-head"><h3 id="spectrumTitle">频域：主瓣与旁瓣，N = 12</h3><span>|W(f)|</span></div><canvas id="spectrumCanvas" class="chart-canvas" aria-label="线性幅度谱"></canvas></article>
+          <article class="chart-card info-card">
+            <div class="chart-head"><h3>实时参数</h3><span>与脚本同步计算</span></div>
+            <div class="info-body">
+              <div class="info-grid">
+                <div class="info-cell"><span>当前窗函数</span><strong id="infoWindow">矩形窗</strong></div>
+                <div class="info-cell"><span>N / 窗长</span><strong id="infoLength">12 / 24</strong></div>
+                <div class="info-cell"><span>最高谐波次数</span><strong id="infoHarmonic">23</strong></div>
+                <div class="info-cell"><span>时域峰值</span><strong id="infoPeak">1.1790</strong></div>
+                <div class="info-cell accent"><span>最大过冲</span><strong id="infoOvershoot">8.95%</strong></div>
+                <div class="info-cell"><span>主瓣宽度</span><strong id="infoWidth">0.08333 fs</strong></div>
+                <div class="info-cell"><span>峰值旁瓣电平</span><strong id="infoPSL">−13.3 dB</strong></div>
+                <div class="info-cell"><span>主/旁瓣面积和</span><strong id="infoAreaSum">100.00%</strong></div>
+              </div>
+              <div class="area-section">
+                <div class="area-labels"><span>主瓣面积 <b id="mainPercent">50.00%</b></span><span>旁瓣面积 <b id="sidePercent">50.00%</b></span></div>
+                <div class="area-bar"><div class="area-main" id="areaMain"></div><div class="area-side"></div></div>
+                <p class="area-caption">面积按 |W(f)| 在 [−fs/2, fs/2] 内积分。</p>
+              </div>
+            </div>
+          </article>
+          <article class="chart-card"><div class="chart-head"><h3>频域：dB 幅度谱</h3><span>峰值旁瓣参考线</span></div><canvas id="dbCanvas" class="chart-canvas" aria-label="dB幅度谱"></canvas></article>
+        </div>
+        <div class="insight-bar" id="insightBar"><div class="insight-icon">i</div><span id="insightText">N 增大时，时域振荡更快更密，但峰值仍趋向经典的吉布斯极限。</span></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const FFT_SIZE=16384,HALF_FFT=FFT_SIZE/2,TIME_POINTS=4001,MIN_N=6,MAX_N=50;
+      const WINDOW_LABELS={rectangular:"矩形窗",hann:"Hann 窗",hamming:"Hamming 窗"};
+      const t=new Float64Array(TIME_POINTS),square=new Float64Array(TIME_POINTS);
+      for(let i=0;i<TIME_POINTS;i++){t[i]=-1.5+3*i/(TIME_POINTS-1);square[i]=Math.sign(Math.sin(2*Math.PI*t[i]));}
+      const frequency=new Float64Array(FFT_SIZE);for(let i=0;i<FFT_SIZE;i++)frequency[i]=(i-HALF_FFT)/FFT_SIZE;
+      const state={n:12,window:"rectangular",lastResult:null};
+      const ids=["nSlider","nValue","windowPill","resetButton","summary","summaryIcon","summaryTitle","summaryText","statusBanner","statusIcon","statusTitle","statusDescription","windowTag","insightBar","insightText","metricLength","metricHarmonic","metricOvershoot","metricSidelobe","spectrumTitle","infoWindow","infoLength","infoHarmonic","infoPeak","infoOvershoot","infoWidth","infoPSL","infoAreaSum","mainPercent","sidePercent","areaMain","timeCanvas","spectrumCanvas","dbCanvas"];
+      const els=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+      els.radios=[...document.querySelectorAll('input[name="window"]')];
+      els.presetButtons=[...document.querySelectorAll(".preset-btn")];
+
+      function getWindow(kind,n){
+        const length=2*n,values=new Float64Array(length);
+        if(kind==="rectangular"){values.fill(1);return values;}
+        for(let i=0;i<length;i++){const c=Math.cos(2*Math.PI*i/(length-1));values[i]=kind==="hann"?0.5-0.5*c:0.54-0.46*c;}
+        return values;
+      }
+
+      function fftMagnitudeZeroPadded(windowValues){
+        // 与原脚本一致：在 fftshift(fftfreq(16384)) 频点上直接计算 DTFT。
+        // 频谱关于 f=0 对称，只计算非负半边再镜像，减少一半三角函数运算。
+        const magnitude=new Float64Array(FFT_SIZE);
+        const n=windowValues.length/2;
+        let max=0;
+        for(let i=HALF_FFT;i<FFT_SIZE;i++){
+          const f=frequency[i];
+          let real=0,imag=0;
+          for(let m=0;m<windowValues.length;m++){
+            const angle=-2*Math.PI*f*(m-n);
+            real+=windowValues[m]*Math.cos(angle);
+            imag+=windowValues[m]*Math.sin(angle);
+          }
+          const value=Math.hypot(real,imag);
+          magnitude[i]=value;
+          if(i>HALF_FFT) magnitude[FFT_SIZE-i]=value;
+          if(value>max)max=value;
+        }
+        // fftshift 后的第一个频点是 -0.5，半开频率网格没有与之成对的 +0.5。
+        {
+          let real=0,imag=0;
+          for(let m=0;m<windowValues.length;m++){
+            const angle=-2*Math.PI*frequency[0]*(m-n);
+            real+=windowValues[m]*Math.cos(angle);
+            imag+=windowValues[m]*Math.sin(angle);
+          }
+          const value=Math.hypot(real,imag);
+          magnitude[0]=value;
+          if(value>max)max=value;
+        }
+        if(max>0)for(let i=0;i<FFT_SIZE;i++)magnitude[i]/=max;
+        return magnitude;
+      }
+
+      function trapz(values,xs,mask){
+        // 与 Python 的 np.trapezoid(values[mask], xs[mask]) 一致：
+        // 先按掩码切片，再对切片后的相邻点积分。
+        const selectedValues=[],selectedXs=[];
+        for(let i=0;i<values.length;i++){if(mask[i]){selectedValues.push(values[i]);selectedXs.push(xs[i]);}}
+        let sum=0;
+        for(let i=1;i<selectedValues.length;i++)sum+=0.5*(selectedValues[i-1]+selectedValues[i])*(selectedXs[i]-selectedXs[i-1]);
+        return sum;
+      }
+      function firstNullBoundary(mag){for(let i=1;i<HALF_FFT-1;i++){const v=mag[HALF_FFT+i];if(v<=mag[HALF_FFT+i-1]&&v<=mag[HALF_FFT+i+1]&&v<0.5)return Math.abs(frequency[HALF_FFT+i]);}return 0.5;}
+
+      function calculate(n,kind){
+        const win=getWindow(kind,n),length=2*n,count=n,weights=win.slice(n),harm=new Float64Array(count);for(let i=0;i<count;i++)harm[i]=2*i+1;
+        const series=new Float64Array(TIME_POINTS);let timePeak=0;
+        for(let ti=0;ti<TIME_POINTS;ti++){let sum=0,base=2*Math.PI*t[ti];for(let h=0;h<count;h++)sum+=weights[h]*Math.sin(base*harm[h])/harm[h];const v=4/Math.PI*sum;series[ti]=v;timePeak=Math.max(timePeak,Math.abs(v));}
+        const mag=fftMagnitudeZeroPadded(win),db=new Float64Array(FFT_SIZE);for(let i=0;i<FFT_SIZE;i++)db[i]=20*Math.log10(Math.max(mag[i],1e-5));
+        const boundary=firstNullBoundary(mag),mainMask=new Uint8Array(FFT_SIZE),sideMask=new Uint8Array(FFT_SIZE);let psl=0;
+        for(let i=0;i<FFT_SIZE;i++){const main=Math.abs(frequency[i])<=boundary;mainMask[i]=main?1:0;sideMask[i]=main?0:1;if(!main&&mag[i]>psl)psl=mag[i];}
+        const mainArea=trapz(mag,frequency,mainMask),sideArea=trapz(mag,frequency,sideMask),total=mainArea+sideArea;
+        const result={n,windowKind:kind,windowName:WINDOW_LABELS[kind],windowValues:win,length,harmonicCount:count,highestHarmonic:2*n-1,series,magnitude:mag,db,mainMask,sideMask,boundary,mainWidth:2*boundary,timePeak,overshoot:Math.max(0,100*(timePeak-1)/2),peakSidelobeDb:20*Math.log10(Math.max(psl,1e-12)),mainFraction:mainArea/total,sideFraction:sideArea/total};
+        state.lastResult=result;return result;
+      }
+
+      function prepare(canvas){
+        const rect=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+        canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);const ctx=canvas.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);return{ctx,w,h};
+      }
+      function bounds(w,h){const compact=w<560;return{left:compact?47:58,right:w-17,top:compact?18:22,bottom:h-(compact?34:40),compact};}
+      function grid(ctx,p,xs,ys){ctx.save();ctx.strokeStyle="#e7ecf4";ctx.lineWidth=1;ctx.setLineDash([4,5]);xs.forEach(x=>{ctx.beginPath();ctx.moveTo(x,p.top);ctx.lineTo(x,p.bottom);ctx.stroke();});ys.forEach(y=>{ctx.beginPath();ctx.moveTo(p.left,y);ctx.lineTo(p.right,y);ctx.stroke();});ctx.restore();}
+      function axes(ctx,p,xL,yL,xP,yP,xT,yT){
+        ctx.save();ctx.strokeStyle="#9aa7ba";ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(p.left,p.top);ctx.lineTo(p.left,p.bottom);ctx.lineTo(p.right+5,p.bottom);ctx.stroke();
+        ctx.fillStyle="#718096";ctx.font='11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.textAlign="center";ctx.textBaseline="top";xL.forEach((s,i)=>ctx.fillText(s,xP[i],p.bottom+9));ctx.textAlign="right";ctx.textBaseline="middle";yL.forEach((s,i)=>ctx.fillText(s,p.left-8,yP[i]));
+        if(xT){ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle="#5f6f86";ctx.font='600 11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.fillText(xT,(p.left+p.right)/2,p.bottom+37);}
+        if(yT){ctx.save();ctx.translate(14,(p.top+p.bottom)/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#5f6f86";ctx.font='600 11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.fillText(yT,0,0);ctx.restore();}
+        ctx.restore();
+      }
+      function series(ctx,xs,ys,mx,my,color,width){ctx.save();ctx.beginPath();for(let i=0;i<xs.length;i++){const x=mx(xs[i]),y=my(ys[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.restore();}
+      function overshoot(ctx,res,mx,my){ctx.save();ctx.fillStyle="rgba(244,162,97,.55)";for(const sign of[1,-1]){let i=0;while(i<res.series.length){if(res.series[i]*sign<=1){i++;continue;}const start=Math.max(0,i-1);ctx.beginPath();ctx.moveTo(mx(t[start]),my(sign));let j=i;while(j<res.series.length&&res.series[j]*sign>1){ctx.lineTo(mx(t[j]),my(res.series[j]));j++;}const end=Math.min(res.series.length-1,j);ctx.lineTo(mx(t[end]),my(sign));ctx.closePath();ctx.fill();i=Math.max(j,i+1);}}ctx.restore();}
+
+      function drawTime(res){
+        const{ctx,w,h}=prepare(els.timeCanvas),p=bounds(w,h),mx=v=>p.left+(v+1.5)/3*(p.right-p.left),my=v=>p.top+(1.38-v)/2.76*(p.bottom-p.top),xt=[-1.5,-1,-.5,0,.5,1,1.5],yt=[-1,-.5,0,.5,1];grid(ctx,p,xt.map(mx),yt.map(my));
+        ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle="#8a94a6";ctx.lineWidth=1.4;for(const lv of[1,-1]){ctx.beginPath();ctx.moveTo(p.left,my(lv));ctx.lineTo(p.right,my(lv));ctx.stroke();}ctx.restore();overshoot(ctx,res,mx,my);series(ctx,t,square,mx,my,"rgba(138,148,166,.76)",1.35);series(ctx,t,res.series,mx,my,"#d1495b",2.15);axes(ctx,p,xt.map(v=>v.toFixed(1).replace("-0.0","0.0")),yt.map(String),xt.map(mx),yt.map(my),"归一化时间 t/T","幅值");
+      }
+      function fillMask(ctx,xs,ys,mask,mx,my,color){let start=-1;for(let i=0;i<=xs.length;i++){const inside=i<xs.length&&mask[i];if(inside&&start<0)start=i;if(!inside&&start>=0){ctx.beginPath();ctx.moveTo(mx(xs[start]),my(0));for(let j=start;j<i;j++)ctx.lineTo(mx(xs[j]),my(ys[j]));ctx.lineTo(mx(xs[i-1]),my(0));ctx.closePath();ctx.fillStyle=color;ctx.fill();start=-1;}}}
+      function specLimit(res){return Math.min(.5,Math.max(.025,5*res.mainWidth));}
+      function drawSpectrum(res){
+        const{ctx,w,h}=prepare(els.spectrumCanvas),p=bounds(w,h),lim=specLimit(res),mx=v=>p.left+(v+lim)/(2*lim)*(p.right-p.left),my=v=>p.top+(1.06-v)/1.06*(p.bottom-p.top),xt=[-lim,-lim/2,0,lim/2,lim],yt=[0,.25,.5,.75,1];grid(ctx,p,xt.map(mx),yt.map(my));fillMask(ctx,frequency,res.magnitude,res.sideMask,mx,my,"rgba(158,197,254,.58)");fillMask(ctx,frequency,res.magnitude,res.mainMask,mx,my,"rgba(244,162,97,.88)");
+        ctx.save();ctx.beginPath();ctx.rect(p.left,p.top,p.right-p.left,p.bottom-p.top);ctx.clip();series(ctx,frequency,res.magnitude,mx,my,"#2f6fb2",1.8);ctx.restore();axes(ctx,p,xt.map(v=>v.toFixed(3).replace("-0.000","0.000")),yt.map(String),xt.map(mx),yt.map(my),"归一化频率 f/fs","|W(f)|");
+      }
+      function drawDb(res){
+        const{ctx,w,h}=prepare(els.dbCanvas),p=bounds(w,h),lim=specLimit(res),mx=v=>p.left+(v+lim)/(2*lim)*(p.right-p.left),my=v=>p.top+(5-v)/105*(p.bottom-p.top),xt=[-lim,-lim/2,0,lim/2,lim],yt=[-100,-75,-50,-25,0];grid(ctx,p,xt.map(mx),yt.map(my));
+        ctx.save();ctx.beginPath();ctx.rect(p.left,p.top,p.right-p.left,p.bottom-p.top);ctx.clip();series(ctx,frequency,res.db,mx,my,"#2f6fb2",1.65);ctx.restore();ctx.save();ctx.strokeStyle="#d69217";ctx.lineWidth=1.2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(p.left,my(res.peakSidelobeDb));ctx.lineTo(p.right,my(res.peakSidelobeDb));ctx.stroke();ctx.restore();
+        const tag=`PSL ${res.peakSidelobeDb.toFixed(1)} dB`;ctx.save();ctx.font='600 10px "Segoe UI","Microsoft YaHei",sans-serif';const tw=ctx.measureText(tag).width;ctx.fillStyle="rgba(255,247,230,.94)";ctx.fillRect(p.left+8,p.top+8,tw+14,22);ctx.fillStyle="#94620b";ctx.textBaseline="middle";ctx.fillText(tag,p.left+15,p.top+19);ctx.restore();axes(ctx,p,xt.map(v=>v.toFixed(3).replace("-0.000","0.000")),yt.map(String),xt.map(mx),yt.map(my),"归一化频率 f/fs","幅度 (dB)");
+      }
+
+      function updateStatus(res){
+        const rect=res.windowKind==="rectangular",hann=res.windowKind==="hann";els.summary.classList.remove("is-warning");els.statusBanner.classList.remove("is-warning");els.insightBar.classList.remove("is-warning");
+        if(rect){
+          els.summary.classList.add("is-warning");els.statusBanner.classList.add("is-warning");els.insightBar.classList.add("is-warning");els.summaryIcon.textContent="!";els.summaryTitle.textContent="矩形窗：吉布斯过冲最典型";els.summaryText.textContent="增加 N 会缩窄过渡带，但约 8.95% 的极限过冲不会消失。";els.statusIcon.textContent="!";els.statusTitle.textContent="吉布斯现象：过冲不会随 N 消失";els.statusDescription.textContent="N 增大只是让振荡更密、主瓣更窄；峰值仍趋向约 8.95% 的经典极限。";els.insightText.textContent="试着把 N 从 6 拉到 50：红色曲线更快地逼近跳变沿，但峰顶仍会保持过冲。";
+        }else if(hann){
+          els.summaryIcon.textContent="↘";els.summaryTitle.textContent="Hann 窗：旁瓣衰减更快";els.summaryText.textContent="能量更集中，远端旁瓣下降明显，但主瓣宽度约为矩形窗的两倍。";els.statusIcon.textContent="✓";els.statusTitle.textContent="时域振荡更平滑";els.statusDescription.textContent="Hann 窗让截断边缘平滑过渡，旁瓣滚降更快，代价是频率分辨率降低。";els.insightText.textContent="比较 dB 图：远端的蓝色旁瓣下降得更快，但橙色主瓣明显变宽。";
+        }else{
+          els.summaryIcon.textContent="✓";els.summaryTitle.textContent="Hamming 窗：第一旁瓣更低";els.summaryText.textContent="第一旁瓣明显低于矩形窗，主瓣宽度仍约为矩形窗的两倍。";els.statusIcon.textContent="✓";els.statusTitle.textContent="第一旁瓣被压低";els.statusDescription.textContent="Hamming 窗端点不完全归零，因此远端旁瓣衰减不像 Hann 窗那样快。";els.insightText.textContent="观察 dB 图：靠近主瓣的第一段旁瓣更低，但更远处的旁瓣不会像 Hann 那样迅速下降。";
+        }
+      }
+
+      function updateText(res){
+        const psl=res.peakSidelobeDb.toFixed(1).replace("-","−"),mp=(res.mainFraction*100).toFixed(2),sp=(res.sideFraction*100).toFixed(2);
+        els.nValue.textContent=String(res.n);els.windowPill.textContent=res.windowName;els.metricLength.textContent=String(res.length);els.metricHarmonic.textContent=String(res.highestHarmonic);els.metricOvershoot.textContent=res.overshoot.toFixed(2);els.metricSidelobe.textContent=psl;els.spectrumTitle.textContent=`频域：主瓣与旁瓣，N = ${res.n}`;els.windowTag.textContent=res.windowName;els.infoWindow.textContent=res.windowName;els.infoLength.textContent=`${res.n} / ${res.length}`;els.infoHarmonic.textContent=String(res.highestHarmonic);els.infoPeak.textContent=res.timePeak.toFixed(5);els.infoOvershoot.textContent=`${res.overshoot.toFixed(3)}%`;els.infoWidth.textContent=`${res.mainWidth.toFixed(5)} fs`;els.infoPSL.textContent=`${psl} dB`;els.infoAreaSum.textContent=`${(res.mainFraction*100+res.sideFraction*100).toFixed(2)}%`;els.mainPercent.textContent=`${mp}%`;els.sidePercent.textContent=`${sp}%`;els.areaMain.style.width=`${mp}%`;updateStatus(res);
+      }
+      function sliderFill(){const pct=(Number(els.nSlider.value)-MIN_N)/(MAX_N-MIN_N)*100;els.nSlider.style.setProperty("--fill",`${pct}%`);}
+      function render(){const n=Math.max(MIN_N,Math.min(MAX_N,Math.round(Number(state.n))));state.n=n;els.nSlider.value=String(n);sliderFill();const res=calculate(n,state.window);updateText(res);drawTime(res);drawSpectrum(res);drawDb(res);els.presetButtons.forEach(b=>b.classList.toggle("is-active",Number(b.dataset.n)===n));}
+      let scheduled=false;function scheduleRender(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;render();});}
+      els.nSlider.addEventListener("input",e=>{state.n=Number(e.target.value);scheduleRender();});
+      els.radios.forEach(r=>r.addEventListener("change",e=>{if(e.target.checked){state.window=e.target.value;scheduleRender();}}));
+      els.presetButtons.forEach(b=>b.addEventListener("click",()=>{state.n=Number(b.dataset.n);render();}));
+      els.resetButton.addEventListener("click",()=>{state.n=12;state.window="rectangular";els.nSlider.value="12";els.radios.forEach(r=>r.checked=r.value==="rectangular");render();});
+      let rt=null;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,120);});
+      window.GibbsLab={getState:()=>({...state}),getResult:()=>state.lastResult,render};
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>冲激不变 vs 双线性 · 交互实验</title>
+  <style>
+    :root {
+      --ink: #17243a;
+      --ink-soft: #31425c;
+      --muted: #6d7b91;
+      --canvas: #f2f5fb;
+      --surface: #ffffff;
+      --surface-soft: #f8faff;
+      --border: #e3e8f1;
+      --brand: #315cf6;
+      --brand-deep: #2447c9;
+      --brand-soft: #edf1ff;
+      --orange: #f27754;
+      --orange-soft: #fff1eb;
+      --green: #0f9f80;
+      --green-soft: #e9f8f4;
+      --amber: #d69217;
+      --amber-soft: #fff7e6;
+      --danger: #df6049;
+      --danger-soft: #fff0ec;
+      --navy: #0d1b34;
+      --shadow-sm: 0 8px 24px rgba(31, 51, 91, 0.06);
+      --shadow-md: 0 22px 60px rgba(28, 47, 86, 0.10);
+      --radius-lg: 26px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 2%, rgba(74, 111, 255, 0.09), transparent 28rem),
+        radial-gradient(circle at 93% 32%, rgba(21, 179, 153, 0.07), transparent 27rem),
+        linear-gradient(180deg, #f7f9fd 0%, var(--canvas) 44%, #f5f7fc 100%);
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    [hidden] { display: none !important; }
+    .page-shell {
+      width: min(1460px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 28px 0 38px;
+    }
+    .hero {
+      position: relative;
+      min-height: 304px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 46px 54px 76px;
+      color: #fff;
+      border-radius: 34px;
+      background:
+        radial-gradient(circle at 82% 20%, rgba(84, 136, 255, 0.28), transparent 23rem),
+        radial-gradient(circle at 98% 96%, rgba(242, 119, 84, 0.15), transparent 22rem),
+        linear-gradient(135deg, #0b1930 0%, #11264a 58%, #15345e 100%);
+      box-shadow: 0 26px 74px rgba(16, 39, 82, 0.22);
+      isolation: isolate;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.32;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(90deg, #000, transparent 82%);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: 35px;
+      bottom: -105px;
+      z-index: -1;
+      width: 330px;
+      height: 330px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 50%;
+      box-shadow: 0 0 0 46px rgba(255,255,255,.025), 0 0 0 92px rgba(255,255,255,.018);
+    }
+    .hero-copy { position: relative; z-index: 2; width: min(800px, 72%); }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+      color: rgba(223, 233, 255, 0.76);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .eyebrow strong {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 11px;
+      color: #dce7ff;
+      border: 1px solid rgba(183, 206, 255, 0.25);
+      border-radius: 999px;
+      background: rgba(121, 156, 241, 0.10);
+      font-size: 11px;
+      letter-spacing: 0.10em;
+    }
+    .eyebrow-line { width: 32px; height: 1px; background: rgba(206, 222, 255, 0.35); }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(40px, 5vw, 68px);
+      line-height: 1.06;
+      font-weight: 740;
+      letter-spacing: 0.01em;
+    }
+    .hero h1 span {
+      display: inline-block;
+      margin-left: 14px;
+      color: #9db9ff;
+      font-size: 0.45em;
+      font-weight: 620;
+      letter-spacing: 0.02em;
+      vertical-align: 0.24em;
+    }
+    .hero-copy > p {
+      width: min(650px, 100%);
+      margin: 20px 0 0;
+      color: rgba(225, 234, 252, 0.78);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+    .hero-equation {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 26px;
+      padding: 11px 16px 11px 18px;
+      border: 1px solid rgba(193, 212, 255, 0.16);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+    }
+    .hero-equation span {
+      color: rgba(219, 231, 255, 0.62);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .hero-equation em {
+      color: #fff;
+      font-family: "Cambria Math", Cambria, serif;
+      font-size: 19px;
+      font-style: normal;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .hero-visual {
+      position: absolute;
+      top: 50%;
+      right: 18px;
+      z-index: 1;
+      width: min(42%, 575px);
+      transform: translateY(-50%);
+      opacity: 0.96;
+      pointer-events: none;
+    }
+    .overview-card {
+      position: relative;
+      z-index: 4;
+      width: calc(100% - 76px);
+      margin: -39px auto 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(112px, 1fr)) minmax(310px, 1.7fr);
+      overflow: hidden;
+      border: 1px solid rgba(225, 230, 240, 0.92);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(16px);
+    }
+    .metric { min-width: 0; padding: 22px 21px 20px; border-right: 1px solid var(--border); }
+    .metric-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+    }
+    .metric-label i {
+      width: 6px;
+      height: 6px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--dot, var(--brand));
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot, var(--brand)) 14%, transparent);
+    }
+    .metric strong {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 23px;
+      line-height: 1.15;
+      font-weight: 730;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric strong small { color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
+    .status-summary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 18px 22px;
+      background: linear-gradient(135deg, #f7fbfa, #f4f8ff);
+      transition: background 180ms ease;
+    }
+    .status-summary-icon {
+      flex: 0 0 auto;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .status-summary-copy { min-width: 0; }
+    .status-summary-copy strong { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 720; }
+    .status-summary-copy span { display: block; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .status-summary.is-warning { background: linear-gradient(135deg, #fffbf2, #fffdf8); }
+    .status-summary.is-warning .status-summary-icon { color: var(--amber); background: var(--amber-soft); }
+    .status-summary.is-alias { background: linear-gradient(135deg, #fff7f4, #fffaf9); }
+    .status-summary.is-alias .status-summary-icon { color: var(--danger); background: var(--danger-soft); }
+    .workspace {
+      display: grid;
+      grid-template-columns: 334px minmax(0, 1fr);
+      gap: 22px;
+      align-items: stretch;
+      margin-top: 24px;
+    }
+    .control-panel, .plot-panel {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: var(--shadow-sm);
+    }
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      padding: 26px 24px 22px;
+      border-radius: var(--radius-lg);
+    }
+    .panel-kicker {
+      margin-bottom: 7px;
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 760;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 730;
+      letter-spacing: -0.015em;
+    }
+    .panel-subtitle {
+      margin: 7px 0 20px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 10px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-soft);
+    }
+    .mode-btn {
+      min-height: 36px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: 9px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 680;
+      cursor: pointer;
+      transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+    .mode-btn:hover { color: var(--brand); }
+    .mode-btn.is-active {
+      color: var(--brand-deep);
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(31, 51, 91, 0.09);
+    }
+    .mode-hint {
+      min-height: 34px;
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.55;
+    }
+    .control-group { padding: 15px 0 16px; border-top: 1px solid var(--border); }
+    .control-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .control-heading label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 660;
+    }
+    .control-heading label svg { flex: 0 0 auto; color: var(--brand); }
+    .value-pill {
+      min-width: 80px;
+      padding: 6px 9px;
+      color: var(--brand-deep);
+      border: 1px solid #dfe6ff;
+      border-radius: 9px;
+      background: var(--brand-soft);
+      font-size: 12px;
+      font-weight: 720;
+      line-height: 1;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .range-wrap { position: relative; padding-top: 2px; }
+    input[type="range"] {
+      --fill: 50%;
+      width: 100%;
+      height: 20px;
+      margin: 0;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--brand) var(--fill), #e5e9f2 var(--fill));
+    }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: #e5e9f2; }
+    input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brand); }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 19px;
+      height: 19px;
+      margin-top: -6.5px;
+      appearance: none;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 2px 9px rgba(49, 92, 246, 0.38);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 2px 9px rgba(49, 92, 246, 0.38);
+    }
+    input[type="range"]:focus-visible { outline: none; }
+    input[type="range"]:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 5px rgba(49, 92, 246, 0.18), 0 3px 12px rgba(49, 92, 246, 0.4);
+    }
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      color: #96a1b2;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .parameter-note { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .parameter-note b { color: var(--ink-soft); font-weight: 660; }
+    .toggle-box {
+      margin-top: 2px;
+      padding: 12px 13px;
+      border-top: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      transition: opacity 180ms ease;
+    }
+    .toggle-box.is-disabled { opacity: 0.52; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+    }
+    .toggle-box.is-disabled .switch-row { cursor: not-allowed; }
+    .switch-copy strong { display: block; margin-bottom: 2px; color: var(--ink-soft); font-size: 12px; font-weight: 660; }
+    .switch-copy span { display: block; color: #8b96a8; font-size: 10px; line-height: 1.45; }
+    .switch-control { position: relative; flex: 0 0 auto; width: 38px; height: 22px; }
+    .switch-control input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #dfe5ef;
+      transition: background 180ms ease;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(29, 48, 82, 0.18);
+      transition: transform 180ms ease;
+    }
+    .switch-control input:checked + .switch-track { background: var(--orange); }
+    .switch-control input:checked + .switch-track::after { transform: translateX(16px); }
+    .switch-control input:focus-visible + .switch-track { box-shadow: 0 0 0 4px rgba(242, 119, 84, 0.18); }
+    .preset-block { padding: 15px 0 16px; border-top: 1px solid var(--border); }
+    .preset-label { margin-bottom: 9px; color: var(--muted); font-size: 11px; font-weight: 620; }
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .preset-btn {
+      min-height: 34px;
+      padding: 6px 4px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--ink-soft);
+      background: var(--surface);
+      font-size: 11px;
+      font-weight: 660;
+      cursor: pointer;
+      transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+    }
+    .preset-btn:hover { color: var(--brand); border-color: #c9d5ff; background: #f7f9ff; }
+    .preset-btn.is-active { color: var(--brand-deep); border-color: #c7d5ff; background: var(--brand-soft); }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 43px;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .primary-btn, .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 43px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+    .primary-btn {
+      gap: 9px;
+      padding: 0 14px;
+      color: #fff;
+      border: 0;
+      background: linear-gradient(135deg, #315cf6, #244ad1);
+      box-shadow: 0 9px 22px rgba(49, 92, 246, 0.23);
+      font-size: 12px;
+      font-weight: 690;
+    }
+    .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 25px rgba(49, 92, 246, 0.29); }
+    .icon-btn {
+      padding: 0;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .icon-btn:hover { color: var(--brand); border-color: #cbd7ff; background: var(--brand-soft); }
+    .primary-btn:active, .icon-btn:active, .preset-btn:active, .mode-btn:active { transform: translateY(1px); }
+    button:focus-visible {
+      outline: 3px solid rgba(49, 92, 246, 0.22);
+      outline-offset: 2px;
+    }
+    .plot-panel {
+      min-width: 0;
+      padding: 25px 23px 20px;
+      border-radius: var(--radius-lg);
+    }
+    .plot-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 15px;
+    }
+    .plot-heading { min-width: 0; }
+    .plot-heading .panel-subtitle { margin-bottom: 0; }
+    .mode-pill {
+      flex: 0 0 auto;
+      padding: 8px 11px;
+      color: var(--brand-deep);
+      border: 1px solid #d5dfff;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .mode-pill.is-digital { color: #a55036; border-color: #f4d8cf; background: var(--orange-soft); }
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border: 1px solid #dcefe9;
+      border-radius: 13px;
+      background: var(--green-soft);
+      transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+    .status-banner-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 9px;
+      color: #fff;
+      background: var(--green);
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .status-banner-copy { flex: 1; min-width: 0; }
+    .status-banner-copy strong { display: block; margin-bottom: 2px; color: #087c67; font-size: 12px; font-weight: 730; }
+    .status-banner-copy span { display: block; color: #4d756d; font-size: 10.5px; line-height: 1.5; }
+    .status-pill {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      color: #087c67;
+      border: 1px solid rgba(15, 159, 128, 0.20);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.58);
+      font-size: 10.5px;
+      font-weight: 690;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .status-banner.is-warning { border-color: #f3e1ba; background: var(--amber-soft); }
+    .status-banner.is-warning .status-banner-icon { background: var(--amber); }
+    .status-banner.is-warning .status-banner-copy strong { color: #94620b; }
+    .status-banner.is-warning .status-banner-copy span { color: #806b43; }
+    .status-banner.is-warning .status-pill { color: #94620b; border-color: rgba(214, 146, 23, 0.22); }
+    .status-banner.is-alias { border-color: #f5d8d0; background: var(--danger-soft); }
+    .status-banner.is-alias .status-banner-icon { background: var(--danger); }
+    .status-banner.is-alias .status-banner-copy strong { color: #ae4833; }
+    .status-banner.is-alias .status-banner-copy span { color: #86645c; }
+    .status-banner.is-alias .status-pill { color: #ae4833; border-color: rgba(223, 96, 73, 0.20); }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .chart-card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+    }
+    .chart-head {
+      padding: 11px 14px 9px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .chart-head h3 { margin: 0; font-size: 13px; line-height: 1.45; font-weight: 730; }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 11px;
+      margin-top: 6px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 9.5px;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .legend-swatch { display: inline-block; width: 16px; height: 2px; border-radius: 2px; background: var(--swatch); }
+    .legend-swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 4px, transparent 4px 7px); }
+    .legend-swatch.dotted { background: repeating-linear-gradient(90deg, var(--swatch) 0 2px, transparent 2px 5px); }
+    .legend-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--swatch); }
+    .legend-square {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      background: var(--swatch);
+      transform: rotate(45deg);
+    }
+    .chart-host {
+      padding: 2px 2px 0;
+      background:
+        radial-gradient(circle at 84% 10%, rgba(49, 92, 246, 0.035), transparent 20rem),
+        linear-gradient(180deg, #ffffff, #fcfdff);
+    }
+    .chart-host svg { display: block; width: 100%; height: auto; }
+    .comparison-section { margin-top: 30px; }
+    .section-intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 30px;
+      margin-bottom: 16px;
+      padding: 0 4px;
+    }
+    .section-intro h2 { margin: 0 0 5px; font-size: 22px; line-height: 1.35; letter-spacing: -0.015em; }
+    .section-intro p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .step-count { flex: 0 0 auto; color: #99a4b5; font-family: "Cambria Math", Cambria, serif; font-size: 12px; letter-spacing: 0.05em; }
+    .method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .method-card {
+      position: relative;
+      overflow: hidden;
+      padding: 23px 24px 21px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-sm);
+    }
+    .method-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--accent);
+    }
+    .method-kicker {
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-size: 10.5px;
+      font-weight: 760;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .method-card h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.35; font-weight: 730; }
+    .method-card > p { margin: 0 0 16px; color: var(--muted); font-size: 11.5px; line-height: 1.68; }
+    .formula-line {
+      display: flex;
+      align-items: center;
+      min-height: 42px;
+      margin: 0 0 11px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      color: var(--ink-soft);
+      border: 1px solid #e6ebf3;
+      border-radius: 10px;
+      background: #f8faff;
+      font-family: "Cambria Math", Cambria, "Microsoft YaHei", serif;
+      font-size: 14.5px;
+      line-height: 1.4;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .data-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .data-row {
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid #e8edf4;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .data-row span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 9.5px; }
+    .data-row strong { display: block; overflow: hidden; color: var(--ink-soft); font-size: 11px; line-height: 1.45; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .principles { margin-top: 28px; }
+    .principle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .principle-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 190px;
+      padding: 22px 22px 19px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow-sm);
+    }
+    .principle-card::after {
+      content: attr(data-step);
+      position: absolute;
+      top: 13px;
+      right: 17px;
+      color: #edf1f8;
+      font-size: 58px;
+      font-weight: 750;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      pointer-events: none;
+    }
+    .principle-icon {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      width: 35px;
+      height: 35px;
+      margin-bottom: 17px;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .principle-card:nth-child(2) .principle-icon { color: var(--orange); background: var(--orange-soft); }
+    .principle-card:nth-child(3) .principle-icon { color: var(--green); background: var(--green-soft); }
+    .principle-card h3 { position: relative; z-index: 1; margin: 0 0 6px; font-size: 14px; font-weight: 720; }
+    .principle-card p { position: relative; z-index: 1; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .formula {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      margin-top: 14px;
+      padding: 5px 10px;
+      color: var(--ink-soft);
+      border: 1px solid #e8ecf4;
+      border-radius: 9px;
+      background: #f8faff;
+      font-family: "Cambria Math", Cambria, "Times New Roman", serif;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .insight-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      margin-top: 17px;
+      padding: 16px 18px;
+      color: #3e5f58;
+      border: 1px solid #dcece7;
+      border-radius: 15px;
+      background: rgba(236, 249, 245, 0.78);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+    .insight-bar strong { flex: 0 0 auto; color: #0f8f74; font-size: 11px; }
+    .page-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 25px;
+      padding: 0 5px;
+      color: #98a3b4;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+    .page-footer span:last-child { font-family: "Cambria Math", Cambria, serif; letter-spacing: 0.03em; }
+    #auditResult { display: none; }
+    @media (max-width: 1180px) {
+      .overview-card { grid-template-columns: repeat(4, minmax(100px, 1fr)); }
+      .status-summary { grid-column: 1 / -1; min-height: 70px; border-top: 1px solid var(--border); }
+      .metric:nth-child(4) { border-right: 0; }
+      .workspace { grid-template-columns: 306px minmax(0, 1fr); }
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .page-shell { width: min(100% - 28px, 760px); padding-top: 14px; }
+      .hero { min-height: 330px; padding: 39px 32px 78px; border-radius: 27px; }
+      .hero-copy { width: 84%; }
+      .hero-visual { right: -100px; width: 58%; opacity: 0.52; }
+      .overview-card { width: calc(100% - 28px); grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 19px; }
+      .metric:nth-child(2n) { border-right: 0; }
+      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+      .workspace { grid-template-columns: 1fr; }
+      .control-panel, .plot-panel { border-radius: 22px; }
+      .control-panel { padding: 24px 22px 21px; }
+      .plot-panel { padding: 23px 18px 18px; }
+      .method-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-shell { width: calc(100% - 20px); padding-top: 10px; }
+      .hero { min-height: 350px; padding: 31px 24px 67px; border-radius: 23px; }
+      .hero-copy { width: 100%; }
+      .eyebrow { gap: 9px; margin-bottom: 18px; font-size: 10px; }
+      .hero h1 { font-size: 39px; line-height: 1.1; }
+      .hero h1 span { display: block; margin: 9px 0 0; font-size: 0.45em; vertical-align: 0; }
+      .hero-copy > p { margin-top: 16px; font-size: 14px; line-height: 1.7; }
+      .hero-equation { gap: 5px 11px; margin-top: 18px; padding: 9px 11px; }
+      .hero-equation em { font-size: 15px; }
+      .hero-visual { right: -145px; width: 390px; opacity: 0.38; }
+      .overview-card { width: calc(100% - 18px); grid-template-columns: 1fr 1fr; }
+      .metric { padding: 17px 15px 16px; }
+      .metric:nth-child(2n) { border-right: 0; }
+      .metric:nth-child(-n+4) { border-bottom: 1px solid var(--border); }
+      .metric-label { font-size: 10.5px; white-space: normal; }
+      .metric strong { font-size: 20px; }
+      .status-summary { grid-column: 1 / -1; padding: 16px; }
+      .status-summary-copy strong { font-size: 13px; }
+      .status-summary-copy span { font-size: 11px; }
+      .workspace { margin-top: 15px; gap: 15px; }
+      .control-panel { padding: 22px 18px 19px; }
+      .plot-panel { padding: 21px 12px 14px; }
+      .plot-header { flex-direction: column; gap: 11px; }
+      .mode-pill { white-space: normal; text-align: left; }
+      .status-banner { align-items: flex-start; flex-wrap: wrap; }
+      .status-pill { margin-left: 42px; }
+      .chart-grid { gap: 11px; }
+      .chart-head { padding: 11px 12px 9px; }
+      .chart-legend { gap: 4px 9px; }
+      .section-intro { display: block; }
+      .step-count { display: inline-block; margin-top: 7px; }
+      .method-card { padding: 20px 18px 18px; }
+      .data-list { grid-template-columns: 1fr; }
+      .principle-grid { grid-template-columns: 1fr; }
+      .principle-card { min-height: 0; }
+      .insight-bar { flex-direction: column; gap: 5px; }
+      .page-footer { flex-direction: column; gap: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <strong>07 / IIR Design</strong>
+          <span class="eyebrow-line"></span>
+          <span>模拟到数字 · 交互实验</span>
+        </div>
+        <h1>冲激不变 vs 双线性<span>两种映射，一次看懂</span></h1>
+        <p>拖动采样周期、截止频率与增益，同步观察同一个模拟原型如何变成两个不同的数字滤波器：一个频率线性却可能混叠，一个没有混叠却有频率压缩。</p>
+        <div class="hero-equation">
+          <span>冲激响应不变</span><em>z = e<sup>sT</sup></em>
+          <span>·</span>
+          <span>双线性变换</span><em>s = (2/T)(1 − z<sup>−1</sup>)/(1 + z<sup>−1</sup>)</em>
+        </div>
+      </div>
+      <svg class="hero-visual" viewBox="0 0 620 280" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="heroBlue" x1="30" y1="210" x2="590" y2="60" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#73A0FF" stop-opacity="0.18"></stop>
+            <stop offset="0.55" stop-color="#ABC5FF" stop-opacity="0.95"></stop>
+            <stop offset="1" stop-color="#8CE7D2" stop-opacity="0.55"></stop>
+          </linearGradient>
+          <linearGradient id="heroOrange" x1="35" y1="200" x2="515" y2="30" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFAB91"></stop>
+            <stop offset="1" stop-color="#FF7959" stop-opacity="0.72"></stop>
+          </linearGradient>
+        </defs>
+        <circle cx="430" cy="140" r="118" stroke="#C5D5FF" stroke-opacity="0.11"></circle>
+        <circle cx="430" cy="140" r="77" stroke="#C5D5FF" stroke-opacity="0.08"></circle>
+        <path d="M26 236H594M26 45V236" stroke="#DCE6FF" stroke-opacity="0.13" stroke-dasharray="3 8"></path>
+        <path d="M38 224C140 223 212 213 285 185C350 160 397 118 432 63" stroke="url(#heroBlue)" stroke-width="3.2" stroke-linecap="round"></path>
+        <path d="M38 224C126 202 186 143 230 83C243 65 250 52 255 43" stroke="url(#heroOrange)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="8 8"></path>
+        <path d="M432 20V258M287 140H577" stroke="#D8E5FF" stroke-opacity="0.14"></path>
+        <circle cx="432" cy="140" r="86" stroke="#C0D2FF" stroke-opacity="0.15"></circle>
+        <circle cx="524" cy="140" r="6" fill="#8FB1FF" stroke="#fff" stroke-opacity="0.55" stroke-width="1.5"></circle>
+        <rect x="425" y="132" width="14" height="14" rx="2" fill="#FF896D" stroke="#fff" stroke-opacity="0.55" stroke-width="1.5" transform="rotate(45 432 139)"></rect>
+        <g fill="#EAF2FF"><circle cx="38" cy="224" r="4"></circle><circle cx="111" cy="222" r="4"></circle><circle cx="180" cy="211" r="4"></circle><circle cx="244" cy="189" r="4"></circle><circle cx="301" cy="157" r="4"></circle></g>
+      </svg>
+    </header>
+
+    <section class="overview-card" aria-label="当前实验参数">
+      <div class="metric" style="--dot:#315cf6">
+        <div class="metric-label"><i></i>采样周期 T</div>
+        <strong><span id="metricT">1.00</span><small>s</small></strong>
+      </div>
+      <div class="metric" style="--dot:#0f9f80">
+        <div class="metric-label"><i></i>模拟增益 K</div>
+        <strong><span id="metricK">1.00</span><small>倍</small></strong>
+      </div>
+      <div class="metric" style="--dot:#315cf6">
+        <div class="metric-label"><i></i>冲激不变极点 z₁</div>
+        <strong><span id="metricP1">0.1353</span></strong>
+      </div>
+      <div class="metric" style="--dot:#f27754">
+        <div class="metric-label"><i></i>双线性极点 z₂</div>
+        <strong><span id="metricP2">0.0000</span></strong>
+      </div>
+      <div class="status-summary" id="summary">
+        <div class="status-summary-icon" id="summaryIcon">✓</div>
+        <div class="status-summary-copy">
+          <strong id="summaryTitle">混叠风险较低</strong>
+          <span id="summaryText">两法极点都在单位圆内；继续观察频率映射与数字响应的差异。</span>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="workspace">
+        <aside class="control-panel" aria-label="实验参数控制">
+          <div class="panel-kicker">Experiment Controls</div>
+          <h2 class="panel-title">调节映射条件</h2>
+          <p class="panel-subtitle">模式、参数与预失真会同步作用于四张图。</p>
+
+          <div class="mode-switch" role="radiogroup" aria-label="设计模式">
+            <button class="mode-btn is-active" type="button" role="radio" aria-checked="true" data-mode="analog">同一模拟原型</button>
+            <button class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="digital">数字指标设计</button>
+          </div>
+          <p class="mode-hint" id="modeHint">直接给定模拟原型 Ωc，观察两种转换对同一系统的不同结果。</p>
+
+          <div class="control-group">
+            <div class="control-heading">
+              <label for="tSlider">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"></circle><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                采样周期 T
+              </label>
+              <span class="value-pill" id="tValue">1.00 s</span>
+            </div>
+            <div class="range-wrap">
+              <input id="tSlider" type="range" min="0.2" max="5" step="0.1" value="1" aria-label="采样周期，单位秒">
+              <div class="range-scale"><span>0.2 s</span><span>5.0 s</span></div>
+            </div>
+            <p class="parameter-note">折叠频率 <b id="foldValue">π/T = 3.142 rad/s</b></p>
+          </div>
+
+          <div class="control-group" id="analogCutoffGroup">
+            <div class="control-heading">
+              <label for="ocSlider">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17c2.7-8.5 5.5-8.5 8.2 0s5.5 8.5 8.3 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M3 21h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+                模拟截止 Ωc
+              </label>
+              <span class="value-pill" id="ocValue">2.00 rad/s</span>
+            </div>
+            <div class="range-wrap">
+              <input id="ocSlider" type="range" min="0.2" max="8" step="0.1" value="2" aria-label="模拟截止角频率，单位弧度每秒">
+              <div class="range-scale"><span>0.2</span><span>8.0 rad/s</span></div>
+            </div>
+            <p class="parameter-note">乘积 <b id="productNote">ΩcT = 2.000</b></p>
+          </div>
+
+          <div class="control-group" id="digitalTargetGroup" hidden>
+            <div class="control-heading">
+              <label for="targetSlider">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M6.5 16c3.6 0 6.1-2.6 7.8-5.5s3-4.5 5.7-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                数字目标 ωc/π
+              </label>
+              <span class="value-pill" id="targetValue">0.50π</span>
+            </div>
+            <div class="range-wrap">
+              <input id="targetSlider" type="range" min="0.05" max="0.95" step="0.01" value="0.5" aria-label="归一化数字截止频率">
+              <div class="range-scale"><span>0.05π</span><span>0.95π</span></div>
+            </div>
+            <p class="parameter-note">等效模拟截止 <b id="effectiveNote">Ωc = 2.000 rad/s</b></p>
+          </div>
+
+          <div class="control-group">
+            <div class="control-heading">
+              <label for="gainSlider">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V9M9 18V5M14 18v-9M19 18V7M2.5 20h19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                模拟增益 K
+              </label>
+              <span class="value-pill" id="gainValue">1.00</span>
+            </div>
+            <div class="range-wrap">
+              <input id="gainSlider" type="range" min="0.5" max="5" step="0.05" value="1" aria-label="模拟增益">
+              <div class="range-scale"><span>0.50</span><span>5.00</span></div>
+            </div>
+            <p class="parameter-note">K 会同步缩放两种数字滤波器的系数与增益。</p>
+          </div>
+
+          <div class="toggle-box is-disabled" id="prewarpBox">
+            <label class="switch-row" for="prewarpToggle">
+              <span class="switch-copy">
+                <strong id="prewarpTitle">预失真：模拟原型模式无需开启</strong>
+                <span id="prewarpNote">切换到“数字指标设计”后可控制预失真。</span>
+              </span>
+              <span class="switch-control">
+                <input id="prewarpToggle" type="checkbox" checked disabled>
+                <span class="switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="preset-block">
+            <div class="preset-label">教学预设</div>
+            <div class="preset-row" role="group" aria-label="教学预设">
+              <button class="preset-btn is-active" type="button" data-preset="default">默认</button>
+              <button class="preset-btn" type="button" data-preset="aliasing">强混叠</button>
+              <button class="preset-btn" type="button" data-preset="example">例 7.4</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button class="primary-btn" id="scanButton" type="button" aria-pressed="false">
+              <svg id="scanIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5l11 7-11 7V5z" fill="currentColor"></path></svg>
+              <span id="scanText">自动扫描参数</span>
+            </button>
+            <button class="icon-btn" id="resetButton" type="button" aria-label="恢复默认参数" title="恢复默认参数">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.7 8.2A8 8 0 1 1 4 12.5M4.7 8.2V3.8m0 4.4h4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+          </div>
+        </aside>
+
+        <section class="plot-panel" aria-label="实时计算结果">
+          <div class="plot-header">
+            <div class="plot-heading">
+              <div class="panel-kicker">Live Visualization</div>
+              <h2 class="panel-title">四种视角同步观察</h2>
+              <p class="panel-subtitle">曲线、极点、实际截止频率与系统函数会实时复算。</p>
+            </div>
+            <span class="mode-pill" id="modePill">同一模拟原型对比</span>
+          </div>
+
+          <div class="status-banner" id="statusBanner" role="status" aria-live="polite">
+            <div class="status-banner-icon" id="statusIcon">✓</div>
+            <div class="status-banner-copy">
+              <strong id="statusTitle">混叠风险较低，两种滤波器均稳定</strong>
+              <span id="statusDescription">ΩcT = 2.000 &lt; π；冲激不变法仍存在数学意义上的周期延拓。</span>
+            </div>
+            <span class="status-pill" id="statusPill">π/T = 3.142 rad/s</span>
+          </div>
+
+          <div class="chart-grid">
+            <article class="chart-card">
+              <div class="chart-head">
+                <h3>01 · 同一模拟原型幅频响应</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-swatch" style="--swatch:#315cf6"></i>|Hₐ(jΩ)|</span>
+                  <span class="legend-item"><i class="legend-swatch dashed" style="--swatch:#0f9f80"></i>Ωc</span>
+                  <span class="legend-item"><i class="legend-swatch dotted" style="--swatch:#df6049"></i>折叠频率 π/T</span>
+                </div>
+              </div>
+              <div class="chart-host" id="analogChart" aria-label="模拟原型幅频响应图"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <h3>02 · 两种数字滤波器幅频响应</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-swatch" style="--swatch:#315cf6"></i>冲激不变 freqz</span>
+                  <span class="legend-item"><i class="legend-swatch" style="--swatch:#f27754"></i>双线性 freqz</span>
+                  <span class="legend-item"><i class="legend-swatch dotted" style="--swatch:#df6049"></i>有限项周期延拓</span>
+                </div>
+              </div>
+              <div class="chart-host" id="digitalChart" aria-label="数字幅频响应对比图"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <h3>03 · 模拟频率到数字频率的映射</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-swatch" style="--swatch:#315cf6"></i>冲激不变：线性 ω=ΩT</span>
+                  <span class="legend-item"><i class="legend-swatch" style="--swatch:#f27754"></i>双线性：tan(ω/2)</span>
+                </div>
+              </div>
+              <div class="chart-host" id="mappingChart" aria-label="频率映射关系对比图"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <h3>04 · z 平面极点与单位圆</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-dot" style="--swatch:#315cf6"></i>冲激不变极点</span>
+                  <span class="legend-item"><i class="legend-square" style="--swatch:#f27754"></i>双线性极点</span>
+                  <span class="legend-item"><i class="legend-swatch dashed" style="--swatch:#77859a"></i>单位圆</span>
+                </div>
+              </div>
+              <div class="chart-host" id="poleChart" aria-label="z平面极点分布图"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section class="comparison-section" aria-labelledby="comparisonTitle">
+        <div class="section-intro">
+          <div>
+            <h2 id="comparisonTitle">同一模拟原型，两条转换路径</h2>
+            <p>数值由当前参数实时计算；教材例 7.4 可用左侧按钮一键复现。</p>
+          </div>
+          <span class="step-count">A / B</span>
+        </div>
+        <div class="method-grid">
+          <article class="method-card" style="--accent:#315cf6">
+            <div class="method-kicker">Impulse Invariance</div>
+            <h3>冲激响应不变法</h3>
+            <p>从时域抽样出发：数字冲激响应模仿模拟冲激响应的等间隔样本。频率轴保持线性，但数字频响是模拟频响的周期延拓。</p>
+            <div class="formula-line" id="impulseFormula"></div>
+            <div class="data-list">
+              <div class="data-row"><span>映射与频率关系</span><strong>zₚ=e^(sₚT) · ω=ΩT</strong></div>
+              <div class="data-row"><span>z 平面极点</span><strong id="impulsePoleText">0.1353</strong></div>
+              <div class="data-row"><span>实际 −3 dB 截止</span><strong id="impulseCutoffText">1.0000π</strong></div>
+              <div class="data-row"><span>适用提醒</span><strong>低通、带通；不能用于高通、带阻</strong></div>
+            </div>
+          </article>
+
+          <article class="method-card" style="--accent:#f27754">
+            <div class="method-kicker">Bilinear Transform</div>
+            <h3>双线性变换法</h3>
+            <p>从频率压缩与代数映射出发：整个模拟频率轴被压入有限数字频带，不产生混叠，但频率刻度呈正切非线性。</p>
+            <div class="formula-line" id="bilinearFormula"></div>
+            <div class="data-list">
+              <div class="data-row"><span>映射与频率关系</span><strong>s=(2/T)(1−z⁻¹)/(1+z⁻¹)</strong></div>
+              <div class="data-row"><span>z 平面极点</span><strong id="bilinearPoleText">0.0000</strong></div>
+              <div class="data-row"><span>实际 −3 dB 截止</span><strong id="bilinearCutoffText">0.5000π</strong></div>
+              <div class="data-row"><span>适用提醒</span><strong>低通/高通/带通/带阻；高频须预失真</strong></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="principles" aria-labelledby="principlesTitle">
+        <div class="section-intro">
+          <div>
+            <h2 id="principlesTitle">三个结论，带走这张图</h2>
+            <p>从时域、频率和稳定性三个角度区分两种变换。</p>
+          </div>
+          <span class="step-count">01 — 03</span>
+        </div>
+        <div class="principle-grid">
+          <article class="principle-card" data-step="01">
+            <div class="principle-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V9M9 18V5M14 18v-6M19 18V8M2.5 20h19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+            </div>
+            <h3>时域抽样 → 周期延拓</h3>
+            <p>冲激不变法保留时域样本形状。只要模拟频响不是严格带限，周期延拓就会在相邻频带之间产生混叠。</p>
+            <span class="formula">h[n] = T · hₐ(nT)</span>
+          </article>
+          <article class="principle-card" data-step="02">
+            <div class="principle-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 19C7 19 8 14 11 9s5-6 10-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M4 5h16v16H4z" stroke="currentColor" stroke-width="1.4" opacity=".42"></path></svg>
+            </div>
+            <h3>代数映射 → 频率压缩</h3>
+            <p>双线性变换把 Ω→∞ 映射到 ω=π。它没有频响混叠，但高频刻度被明显压缩，截止位置随之改变。</p>
+            <span class="formula">Ω = (2/T) tan(ω/2)</span>
+          </article>
+          <article class="principle-card" data-step="03">
+            <div class="principle-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16M12 4v16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.4" opacity=".55"></circle></svg>
+            </div>
+            <h3>预失真 → 关键频率对齐</h3>
+            <p>先按目标数字截止频率计算等效模拟截止频率，可让双线性变换的关键频点准确对齐；其余频率仍非线性。</p>
+            <span class="formula">Ωc = (2/T) tan(ωc/2)</span>
+          </article>
+        </div>
+        <div class="insight-bar">
+          <strong>实验提示</strong>
+          <span id="insightText">切换到“数字指标设计”后拖动目标频率，再开关预失真，观察橙色截止点是否回到目标位置。</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>数字信号处理 · 7.3 模拟滤波器到数字滤波器</span>
+      <span>Impulse Invariance vs Bilinear Transform · Offline Interactive Lab</span>
+    </footer>
+  </div>
+  <pre id="auditResult" aria-hidden="true"></pre>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const COLORS = {
+        blue: "#315cf6",
+        orange: "#f27754",
+        red: "#df6049",
+        green: "#0f9f80",
+        amber: "#d69217",
+        ink: "#17243a",
+        soft: "#65758b",
+        tick: "#8491a4",
+        grid: "#e8edf5",
+        gridSoft: "#eff2f7",
+        axis: "#cbd5e1",
+        surface: "#ffffff"
+      };
+      const VB = { width: 420, height: 300 };
+      const PLOT = { left: 52, right: 404, top: 18, bottom: 242 };
+      const HALF_POWER = 1 / Math.SQRT2;
+      const DEFAULTS = Object.freeze({
+        mode: "analog",
+        T: 1,
+        omegaC: 2,
+        gain: 1,
+        target: 0.5,
+        prewarp: true,
+        preset: "default"
+      });
+
+      const state = { ...DEFAULTS };
+      let scanTimer = null;
+      let scanStart = 0;
+      let resizeTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+      const fmt = (v, digits = 3) => Number(v).toFixed(digits);
+      const escapeHtml = (unsafe) => String(unsafe).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#039;"
+      })[char]);
+
+      const dom = {
+        tSlider: $("tSlider"),
+        ocSlider: $("ocSlider"),
+        targetSlider: $("targetSlider"),
+        gainSlider: $("gainSlider"),
+        prewarpToggle: $("prewarpToggle"),
+        prewarpBox: $("prewarpBox"),
+        prewarpTitle: $("prewarpTitle"),
+        prewarpNote: $("prewarpNote"),
+        analogCutoffGroup: $("analogCutoffGroup"),
+        digitalTargetGroup: $("digitalTargetGroup"),
+        tValue: $("tValue"),
+        ocValue: $("ocValue"),
+        targetValue: $("targetValue"),
+        gainValue: $("gainValue"),
+        foldValue: $("foldValue"),
+        productNote: $("productNote"),
+        effectiveNote: $("effectiveNote"),
+        modeHint: $("modeHint"),
+        modePill: $("modePill"),
+        metricT: $("metricT"),
+        metricK: $("metricK"),
+        metricP1: $("metricP1"),
+        metricP2: $("metricP2"),
+        summary: $("summary"),
+        summaryIcon: $("summaryIcon"),
+        summaryTitle: $("summaryTitle"),
+        summaryText: $("summaryText"),
+        statusBanner: $("statusBanner"),
+        statusIcon: $("statusIcon"),
+        statusTitle: $("statusTitle"),
+        statusDescription: $("statusDescription"),
+        statusPill: $("statusPill"),
+        analogChart: $("analogChart"),
+        digitalChart: $("digitalChart"),
+        mappingChart: $("mappingChart"),
+        poleChart: $("poleChart"),
+        impulseFormula: $("impulseFormula"),
+        bilinearFormula: $("bilinearFormula"),
+        impulsePoleText: $("impulsePoleText"),
+        bilinearPoleText: $("bilinearPoleText"),
+        impulseCutoffText: $("impulseCutoffText"),
+        bilinearCutoffText: $("bilinearCutoffText"),
+        scanButton: $("scanButton"),
+        scanText: $("scanText"),
+        scanIcon: $("scanIcon"),
+        resetButton: $("resetButton"),
+        insightText: $("insightText")
+      };
+
+      const modeButtons = [...document.querySelectorAll(".mode-btn")];
+      const presetButtons = [...document.querySelectorAll(".preset-btn")];
+
+      function setRangeFill(input) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const fill = ((Number(input.value) - min) / (max - min)) * 100;
+        input.style.setProperty("--fill", `${fill}%`);
+      }
+
+      function evaluate() {
+        const T = state.T;
+        const gain = state.gain;
+        const digital = state.mode === "digital";
+        const targetOmega = Math.PI * state.target;
+        const effectiveOmegaC = digital
+          ? (state.prewarp ? (2 / T) * Math.tan(targetOmega / 2) : targetOmega / T)
+          : state.omegaC;
+        const product = effectiveOmegaC * T;
+        const foldOmega = Math.PI / T;
+
+        const impulsePole = Math.exp(-product);
+        const impulseB = [T * gain, 0];
+        const impulseA = [1, -impulsePole];
+
+        // 与 SciPy signal.bilinear([K], [1, Ωc], fs=1/T) 对一阶原型的结果一致。
+        const bilinearB0 = gain * T / (2 + product);
+        const bilinearB = [bilinearB0, bilinearB0];
+        const bilinearA = [1, (product - 2) / (product + 2)];
+        // 分母为 1 + a₁z⁻¹，极点满足 zₚ = -a₁ = (2-ΩcT)/(2+ΩcT)。
+        const bilinearPole = -bilinearA[1];
+
+        const N = 720;
+        const frequencyNorm = [];
+        const omega = [];
+        const impulseRaw = [];
+        const bilinearRaw = [];
+        const aliasRaw = [];
+        const aliasTerms = 20;
+
+        for (let i = 0; i < N; i += 1) {
+          const x = i / (N - 1);
+          const w = x * Math.PI;
+          const e1 = { re: Math.cos(w), im: -Math.sin(w) };
+          const den1 = {
+            re: impulseA[0] + impulseA[1] * e1.re,
+            im: impulseA[1] * e1.im
+          };
+          const numerator1 = impulseB[0];
+          const mag1 = Math.hypot(numerator1, 0) / Math.max(Math.hypot(den1.re, den1.im), 1e-15);
+
+          const numerator2 = {
+            re: bilinearB[0] + bilinearB[1] * e1.re,
+            im: bilinearB[1] * e1.im
+          };
+          const den2 = {
+            re: bilinearA[0] + bilinearA[1] * e1.re,
+            im: bilinearA[1] * e1.im
+          };
+          const mag2 = Math.hypot(numerator2.re, numerator2.im) /
+            Math.max(Math.hypot(den2.re, den2.im), 1e-15);
+
+          let aliasRe = 0.5 * gain * T;
+          let aliasIm = 0;
+          for (let r = -aliasTerms; r <= aliasTerms; r += 1) {
+            const re = product;
+            const im = w + 2 * Math.PI * r;
+            const denom = re * re + im * im;
+            aliasRe += gain * T * re / Math.max(denom, 1e-15);
+            aliasIm += -gain * T * im / Math.max(denom, 1e-15);
+          }
+
+          frequencyNorm.push(x);
+          omega.push(w);
+          impulseRaw.push(mag1);
+          bilinearRaw.push(mag2);
+          aliasRaw.push(Math.hypot(aliasRe, aliasIm));
+        }
+
+        const impulseScale = Math.max(...impulseRaw, 1e-15);
+        const bilinearScale = Math.max(...bilinearRaw, 1e-15);
+        const impulseMag = impulseRaw.map((v) => v / impulseScale);
+        const bilinearMag = bilinearRaw.map((v) => v / bilinearScale);
+        const aliasMag = aliasRaw.map((v) => v / impulseScale);
+
+        function cutoffRatio(magnitude) {
+          const index = magnitude.findIndex((v) => v <= HALF_POWER);
+          if (index < 0) return 1;
+          if (index === 0) return 0;
+          const y0 = magnitude[index - 1];
+          const y1 = magnitude[index];
+          const delta = y1 - y0;
+          const t = Math.abs(delta) > 1e-15 ? (HALF_POWER - y0) / delta : 0;
+          return frequencyNorm[index - 1] + clamp(t, 0, 1) *
+            (frequencyNorm[index] - frequencyNorm[index - 1]);
+        }
+
+        const impulseCutoffRatio = cutoffRatio(impulseMag);
+        const bilinearCutoffRatio = cutoffRatio(bilinearMag);
+        const analogMax = Math.max(5 * effectiveOmegaC, 1.15 * foldOmega, 1);
+        const analogOmega = [];
+        const analogMag = [];
+        for (let i = 0; i < 220; i += 1) {
+          const x = analogMax * i / 219;
+          analogOmega.push(x);
+          analogMag.push(effectiveOmegaC / Math.hypot(x, effectiveOmegaC));
+        }
+
+        const stable = Math.abs(impulsePole) < 1 && Math.abs(bilinearPole) < 1;
+        const aliasingRisk = product >= Math.PI;
+        return {
+          T, gain, digital, prewarp: state.prewarp, target: state.target,
+          effectiveOmegaC, product, foldOmega, impulsePole, bilinearPole,
+          impulseB, impulseA, bilinearB, bilinearA,
+          frequencyNorm, impulseMag, bilinearMag, aliasMag, aliasTerms,
+          impulseCutoffRatio, bilinearCutoffRatio,
+          analogOmega, analogMag, analogMax, stable, aliasingRisk
+        };
+      }
+
+      function tickSize() {
+        return window.innerWidth <= 640 ? 12.2 : 10.6;
+      }
+
+      function xPix(value, min, max, left = PLOT.left, right = PLOT.right) {
+        return left + (value - min) / (max - min) * (right - left);
+      }
+
+      function yPix(value, min, max, top = PLOT.top, bottom = PLOT.bottom) {
+        return bottom - (value - min) / (max - min) * (bottom - top);
+      }
+
+      function svgText(x, y, text, options = {}) {
+        const {
+          anchor = "middle", size = tickSize(), fill = COLORS.tick,
+          weight = 500, transform = "", baseline = "middle"
+        } = options;
+        return `<text x="${fmt(x, 2)}" y="${fmt(y, 2)}" text-anchor="${anchor}" ` +
+          `dominant-baseline="${baseline}" fill="${fill}" font-size="${size}" ` +
+          `font-weight="${weight}" font-family="Segoe UI, Microsoft YaHei, sans-serif"` +
+          `${transform ? ` transform="${transform}"` : ""}>${escapeHtml(text)}</text>`;
+      }
+
+      function frameMarkup({
+        left = PLOT.left, right = PLOT.right, top = PLOT.top, bottom = PLOT.bottom,
+        xTicks, yTicks, xMin, xMax, yMin, yMax, xLabels, yLabels,
+        xTitle, yTitle, yTitleX = 15
+      }) {
+        let out = "";
+        xTicks.forEach((value, index) => {
+          const x = xPix(value, xMin, xMax, left, right);
+          out += `<line x1="${x}" x2="${x}" y1="${top}" y2="${bottom}" stroke="${COLORS.gridSoft}" stroke-width="1"></line>`;
+          out += svgText(x, bottom + 19, xLabels[index], { size: tickSize() });
+        });
+        yTicks.forEach((value, index) => {
+          const y = yPix(value, yMin, yMax, top, bottom);
+          out += `<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="${COLORS.grid}" stroke-width="1"></line>`;
+          out += svgText(left - 8, y, yLabels[index], { anchor: "end", size: tickSize() });
+        });
+        out += `<rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" fill="none" stroke="${COLORS.axis}" stroke-width="1.1"></rect>`;
+        out += svgText((left + right) / 2, VB.height - 8, xTitle, {
+          size: tickSize() + 1.2, fill: COLORS.soft, weight: 650
+        });
+        const yMid = (top + bottom) / 2;
+        out += svgText(yTitleX, yMid, yTitle, {
+          size: tickSize() + 1.2, fill: COLORS.soft, weight: 650,
+          transform: `rotate(-90 ${yTitleX} ${yMid})`
+        });
+        return out;
+      }
+
+      function pathData(xs, ys, xMin, xMax, yMin, yMax, left = PLOT.left, right = PLOT.right, top = PLOT.top, bottom = PLOT.bottom) {
+        let d = "";
+        for (let i = 0; i < xs.length; i += 1) {
+          const x = xPix(xs[i], xMin, xMax, left, right);
+          const y = yPix(clamp(ys[i], yMin, yMax), yMin, yMax, top, bottom);
+          d += `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
+        }
+        return d;
+      }
+
+      function svgWrap(label, clipId, content) {
+        return `<svg viewBox="0 0 ${VB.width} ${VB.height}" role="img" aria-label="${escapeHtml(label)}">` +
+          `<defs><clipPath id="${clipId}"><rect x="${PLOT.left}" y="${PLOT.top}" ` +
+          `width="${PLOT.right - PLOT.left}" height="${PLOT.bottom - PLOT.top}" rx="3"></rect></clipPath></defs>` +
+          content + `</svg>`;
+      }
+
+      function renderAnalog(r) {
+        const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * r.analogMax);
+        const xLabels = xTicks.map((v) => v >= 10 ? v.toFixed(0) : v.toFixed(1));
+        const yTicks = [0, 0.25, 0.5, 0.75, 1];
+        const yLabels = yTicks.map((v) => v.toFixed(2));
+        let content = frameMarkup({
+          xTicks, yTicks, xMin: 0, xMax: r.analogMax, yMin: 0, yMax: 1.05,
+          xLabels, yLabels, xTitle: "模拟角频率 Ω (rad/s)", yTitle: "归一化幅度"
+        });
+        const cutX = xPix(r.effectiveOmegaC, 0, r.analogMax);
+        const foldX = xPix(r.foldOmega, 0, r.analogMax);
+        content += `<g clip-path="url(#clipAnalog)">`;
+        content += `<line x1="${cutX}" x2="${cutX}" y1="${PLOT.top}" y2="${PLOT.bottom}" stroke="${COLORS.green}" stroke-width="1.6" stroke-dasharray="6 5"></line>`;
+        content += `<line x1="${foldX}" x2="${foldX}" y1="${PLOT.top}" y2="${PLOT.bottom}" stroke="${COLORS.red}" stroke-width="1.6" stroke-dasharray="2 5"></line>`;
+        content += `<path d="${pathData(r.analogOmega, r.analogMag, 0, r.analogMax, 0, 1.05)}" fill="none" stroke="${COLORS.blue}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path>`;
+        content += `</g>`;
+        dom.analogChart.innerHTML = svgWrap("模拟原型幅频响应", "clipAnalog", content);
+      }
+
+      function renderDigital(r) {
+        const xTicks = [0, 0.25, 0.5, 0.75, 1];
+        const xLabels = ["0", "0.25π", "0.50π", "0.75π", "π"];
+        const yTicks = [0, 0.25, 0.5, 0.75, 1];
+        const yLabels = yTicks.map((v) => v.toFixed(2));
+        let content = frameMarkup({
+          xTicks, yTicks, xMin: 0, xMax: 1, yMin: 0, yMax: 1.05,
+          xLabels, yLabels, xTitle: "归一化数字频率 ω/π", yTitle: "归一化幅度"
+        });
+        content += `<g clip-path="url(#clipDigital)">`;
+        content += `<path d="${pathData(r.frequencyNorm, r.aliasMag, 0, 1, 0, 1.05)}" fill="none" stroke="${COLORS.red}" stroke-width="1.35" stroke-dasharray="2 5" opacity="0.82"></path>`;
+        content += `<path d="${pathData(r.frequencyNorm, r.impulseMag, 0, 1, 0, 1.05)}" fill="none" stroke="${COLORS.blue}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"></path>`;
+        content += `<path d="${pathData(r.frequencyNorm, r.bilinearMag, 0, 1, 0, 1.05)}" fill="none" stroke="${COLORS.orange}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"></path>`;
+        const impulsePoint = {
+          x: xPix(r.impulseCutoffRatio, 0, 1),
+          y: yPix(HALF_POWER, 0, 1.05)
+        };
+        const bilinearPoint = {
+          x: xPix(r.bilinearCutoffRatio, 0, 1),
+          y: yPix(HALF_POWER, 0, 1.05)
+        };
+        content += `<circle cx="${impulsePoint.x}" cy="${impulsePoint.y}" r="5.8" fill="${COLORS.blue}" stroke="#fff" stroke-width="1.8"></circle>`;
+        content += `<rect x="${bilinearPoint.x - 5}" y="${bilinearPoint.y - 5}" width="10" height="10" rx="1.5" fill="${COLORS.orange}" stroke="#fff" stroke-width="1.8" transform="rotate(45 ${bilinearPoint.x} ${bilinearPoint.y})"></rect>`;
+        content += `</g>`;
+        dom.digitalChart.innerHTML = svgWrap("两种数字滤波器幅频响应", "clipDigital", content);
+      }
+
+      function renderMapping(r) {
+        const maxY = 8;
+        const xTicks = [0, 0.25, 0.5, 0.75, 1];
+        const xLabels = ["0", "0.25π", "0.50π", "0.75π", "π"];
+        const yTicks = [0, 2, 4, 6, 8];
+        const yLabels = yTicks.map((v) => v.toFixed(0));
+        let content = frameMarkup({
+          xTicks, yTicks, xMin: 0, xMax: 1, yMin: 0, yMax: maxY,
+          xLabels, yLabels, xTitle: "数字频率 ω", yTitle: "归一化模拟频率 ΩT/2"
+        });
+        const xs = [];
+        const linear = [];
+        const tangent = [];
+        for (let i = 0; i <= 240; i += 1) {
+          const x = i / 240;
+          xs.push(x);
+          linear.push(Math.PI * x / 2);
+          const t = Math.tan(Math.PI * x / 2);
+          tangent.push(Math.min(t, maxY * 1.04));
+        }
+        content += `<g clip-path="url(#clipMapping)">`;
+        content += `<path d="${pathData(xs, linear, 0, 1, 0, maxY)}" fill="none" stroke="${COLORS.blue}" stroke-width="2.7" stroke-linecap="round"></path>`;
+        content += `<path d="${pathData(xs, tangent, 0, 1, 0, maxY)}" fill="none" stroke="${COLORS.orange}" stroke-width="2.7" stroke-linecap="round"></path>`;
+        const linearX = Math.min(r.product / Math.PI, 1);
+        const linearY = Math.min(Math.PI / 2 * linearX, maxY - 0.18);
+        const tangentX = 2 * Math.atan(r.product / 2) / Math.PI;
+        const tangentY = Math.min(r.product / 2, maxY - 0.18);
+        content += `<circle cx="${xPix(linearX, 0, 1)}" cy="${yPix(linearY, 0, maxY)}" r="6" fill="${COLORS.blue}" stroke="#fff" stroke-width="2"></circle>`;
+        content += `<rect x="${xPix(tangentX, 0, 1) - 5.5}" y="${yPix(tangentY, 0, maxY) - 5.5}" width="11" height="11" rx="1.5" fill="${COLORS.orange}" stroke="#fff" stroke-width="2" transform="rotate(45 ${xPix(tangentX, 0, 1)} ${yPix(tangentY, 0, maxY)})"></rect>`;
+        content += `</g>`;
+        dom.mappingChart.innerHTML = svgWrap("模拟频率到数字频率的映射关系", "clipMapping", content);
+      }
+
+      function renderPoles(r) {
+        const left = 123, right = 347, top = 9, bottom = 233;
+        const min = -1.28, max = 1.28;
+        const ticks = [-1, -0.5, 0, 0.5, 1];
+        const labels = ["-1", "-0.5", "0", "0.5", "1"];
+        let content = "";
+        ticks.forEach((value, index) => {
+          const x = xPix(value, min, max, left, right);
+          const y = yPix(value, min, max, top, bottom);
+          const stroke = value === 0 ? "#cdd6e5" : COLORS.gridSoft;
+          content += `<line x1="${x}" x2="${x}" y1="${top}" y2="${bottom}" stroke="${stroke}" stroke-width="${value === 0 ? 1.2 : 1}"></line>`;
+          content += `<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="${stroke}" stroke-width="${value === 0 ? 1.2 : 1}"></line>`;
+          content += svgText(x, bottom + 19, labels[index], { size: tickSize() });
+          content += svgText(left - 8, y, labels[index], { anchor: "end", size: tickSize() });
+        });
+        content += `<rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="3" fill="none" stroke="${COLORS.axis}" stroke-width="1.1"></rect>`;
+        const cx = xPix(0, min, max, left, right);
+        const cy = yPix(0, min, max, top, bottom);
+        const radius = (right - left) / (max - min);
+        content += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#758398" stroke-width="1.6" stroke-dasharray="5 5"></circle>`;
+        const p1x = xPix(r.impulsePole, min, max, left, right);
+        const p2x = xPix(r.bilinearPole, min, max, left, right);
+        content += `<circle cx="${p1x}" cy="${cy}" r="7.2" fill="${COLORS.blue}" stroke="#fff" stroke-width="2.2"></circle>`;
+        content += `<rect x="${p2x - 6}" y="${cy - 6}" width="12" height="12" rx="1.5" fill="${COLORS.orange}" stroke="#fff" stroke-width="2.2" transform="rotate(45 ${p2x} ${cy})"></rect>`;
+        content += svgText((left + right) / 2, VB.height - 8, "实部 Re(z)", {
+          size: tickSize() + 1.2, fill: COLORS.soft, weight: 650
+        });
+        const yMid = (top + bottom) / 2;
+        content += svgText(57, yMid, "虚部 Im(z)", {
+          size: tickSize() + 1.2, fill: COLORS.soft, weight: 650,
+          transform: `rotate(-90 57 ${yMid})`
+        });
+        dom.poleChart.innerHTML = svgWrap("z平面极点与单位圆", "clipPole", content);
+      }
+
+      function polynomialHtml(kind, r) {
+        if (kind === "impulse") {
+          const b0 = r.impulseB[0] / r.impulseA[0];
+          const a1 = r.impulseA[1] / r.impulseA[0];
+          const sign = a1 >= 0 ? "+" : "−";
+          return `H₁(z) = ${b0.toFixed(4)} / (1 ${sign} ${Math.abs(a1).toFixed(4)}z<sup>−1</sup>)`;
+        }
+        const b0 = r.bilinearB[0] / r.bilinearA[0];
+        const b1 = r.bilinearB[1] / r.bilinearA[0];
+        const a1 = r.bilinearA[1] / r.bilinearA[0];
+        const bSign = b1 >= 0 ? "+" : "−";
+        const aSign = a1 >= 0 ? "+" : "−";
+        return `H₂(z) = (${b0.toFixed(4)} ${bSign} ${Math.abs(b1).toFixed(4)}z<sup>−1</sup>) / ` +
+          `(1 ${aSign} ${Math.abs(a1).toFixed(4)}z<sup>−1</sup>)`;
+      }
+
+      function setStatusClass(target, className) {
+        target.classList.remove("is-warning", "is-alias");
+        if (className) target.classList.add(className);
+      }
+
+      function updateStatus(r) {
+        let className = "";
+        let icon = "✓";
+        let title;
+        let description;
+        let pill;
+        let summaryTitle;
+        let summaryText;
+
+        if (r.digital && r.prewarp) {
+          if (r.aliasingRisk) {
+            className = "is-alias"; icon = "!";
+            title = "预失真对齐了双线性截止，但冲激不变出现混叠风险";
+            description = `Ωc=(2/T)tan(ωc/2)=${fmt(r.effectiveOmegaC)} rad/s，ΩcT=${fmt(r.product)} ≥ π；冲激不变频响周期延拓重叠明显。`;
+            pill = `双线性截止 ${fmt(r.bilinearCutoffRatio, 3)}π`;
+            summaryTitle = "冲激不变：混叠风险较高";
+            summaryText = `双线性截止准确落在目标 ${fmt(r.target, 2)}π，但冲激不变的周期延拓发生重叠。`;
+          } else {
+            className = ""; icon = "✓";
+            title = "预失真开启：双线性截止对齐数字目标";
+            description = `Ωc=(2/T)tan(ωc/2)=${fmt(r.effectiveOmegaC)} rad/s；冲激不变仍沿线性关系 ω=ΩT。`;
+            pill = `目标 ${fmt(r.target, 2)}π`;
+            summaryTitle = "关键频率已对齐";
+            summaryText = "双线性截止与目标一致；冲激不变的截止位置仍由线性抽样决定。";
+          }
+        } else if (r.digital && !r.prewarp) {
+          className = r.aliasingRisk ? "is-alias" : "is-warning";
+          icon = "!";
+          title = r.aliasingRisk
+            ? "预失真关闭：双线性发生频率压缩，冲激不变也有混叠风险"
+            : "预失真关闭：双线性截止向低频偏移";
+          description = `采用线性近似 Ωc≈ωc/T=${fmt(r.effectiveOmegaC)} rad/s；双线性因非线性压缩，实际截止为 ${fmt(r.bilinearCutoffRatio, 3)}π。`;
+          pill = `实际 ${fmt(r.bilinearCutoffRatio, 3)}π`;
+          summaryTitle = "双线性截止偏离目标";
+          summaryText = `目标为 ${fmt(r.target, 2)}π，关闭预失真后实际截止变为 ${fmt(r.bilinearCutoffRatio, 3)}π。`;
+        } else if (state.preset === "example") {
+          className = ""; icon = "✓";
+          title = "教材例 7.4：两种系统函数与极点已复现";
+          description = "T=2 s、K=3、Ωc=0.5 rad/s；冲激不变极点为 e⁻¹≈0.368，双线性极点为 1/3。";
+          pill = "z₁=0.368 · z₂=0.333";
+          summaryTitle = "教材例 7.4 已载入";
+          summaryText = "H₁(z)=6/(1−e⁻¹z⁻¹)，H₂(z)=(2+2z⁻¹)/(1−⅓z⁻¹)。";
+        } else if (r.aliasingRisk) {
+          className = "is-alias"; icon = "!";
+          title = "ΩcT ≥ π：冲激不变法的混叠风险较高";
+          description = `当前 ΩcT=${fmt(r.product)} rad；这是风险提示，是否严重仍取决于模拟频响在折叠频率以上的衰减。双线性不混叠，但存在压缩。`;
+          pill = `π/T = ${fmt(r.foldOmega)} rad/s`;
+          summaryTitle = "冲激不变：混叠风险较高";
+          summaryText = "周期延拓副本明显靠近；双线性变换仍是一一映射且无频响混叠。";
+        } else {
+          className = ""; icon = "✓";
+          title = "混叠风险较低，两种滤波器均稳定";
+          description = `ΩcT=${fmt(r.product)} < π；冲激不变仍存在数学意义上的周期延拓，低频段通常较轻。`;
+          pill = `π/T = ${fmt(r.foldOmega)} rad/s`;
+          summaryTitle = "混叠风险较低";
+          summaryText = "两法极点都在单位圆内；继续观察频率映射与数字响应的差异。";
+        }
+        if (!r.stable) {
+          className = "is-alias"; icon = "×";
+          title = "存在不稳定极点";
+          description = "至少一个极点不满足 |zₚ|<1，请检查当前参数。";
+          pill = "|zₚ| ≥ 1";
+          summaryTitle = "系统不稳定";
+          summaryText = "至少一个极点位于单位圆外或单位圆上。";
+        }
+        setStatusClass(dom.statusBanner, className);
+        setStatusClass(dom.summary, className);
+        dom.statusIcon.textContent = icon;
+        dom.summaryIcon.textContent = icon;
+        dom.statusTitle.textContent = title;
+        dom.statusDescription.textContent = description;
+        dom.statusPill.textContent = pill;
+        dom.summaryTitle.textContent = summaryTitle;
+        dom.summaryText.textContent = summaryText;
+      }
+
+      function syncControls() {
+        dom.tSlider.value = state.T;
+        dom.ocSlider.value = state.omegaC;
+        dom.targetSlider.value = state.target;
+        dom.gainSlider.value = state.gain;
+        dom.prewarpToggle.checked = state.prewarp;
+        [dom.tSlider, dom.ocSlider, dom.targetSlider, dom.gainSlider].forEach(setRangeFill);
+
+        const digital = state.mode === "digital";
+        dom.analogCutoffGroup.hidden = digital;
+        dom.digitalTargetGroup.hidden = !digital;
+        dom.prewarpToggle.disabled = !digital;
+        dom.prewarpBox.classList.toggle("is-disabled", !digital);
+        modeButtons.forEach((button) => {
+          const active = button.dataset.mode === state.mode;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        presetButtons.forEach((button) => {
+          button.classList.toggle("is-active", button.dataset.preset === state.preset);
+        });
+
+        dom.modeHint.textContent = digital
+          ? "给定数字目标 ωc，先换算等效模拟 Ωc，再比较两种转换结果。"
+          : "直接给定模拟原型 Ωc，观察两种转换对同一系统的不同结果。";
+        dom.modePill.textContent = digital
+          ? `数字指标设计 · 预失真${state.prewarp ? "开启" : "关闭"}`
+          : "同一模拟原型对比";
+        dom.modePill.classList.toggle("is-digital", digital);
+        dom.prewarpTitle.textContent = digital
+          ? (state.prewarp ? "预失真：开启" : "预失真：关闭")
+          : "预失真：模拟原型模式无需开启";
+        dom.prewarpNote.textContent = digital
+          ? (state.prewarp
+            ? "先算 Ωc=(2/T)tan(ωc/2)，再设计模拟原型。"
+            : "使用线性近似 Ωc≈ωc/T，观察截止偏离。")
+          : "切换到“数字指标设计”后可控制预失真。";
+      }
+
+      function render() {
+        const r = evaluate();
+        updateStatus(r);
+
+        dom.tValue.textContent = `${r.T.toFixed(2)} s`;
+        dom.ocValue.textContent = `${state.omegaC.toFixed(2)} rad/s`;
+        dom.targetValue.textContent = `${r.target.toFixed(2)}π`;
+        dom.gainValue.textContent = r.gain.toFixed(2);
+        dom.foldValue.textContent = `π/T = ${fmt(r.foldOmega)} rad/s`;
+        dom.productNote.textContent = `ΩcT = ${fmt(r.product)}`;
+        dom.effectiveNote.textContent = `Ωc = ${fmt(r.effectiveOmegaC)} rad/s`;
+
+        dom.metricT.textContent = r.T.toFixed(2);
+        dom.metricK.textContent = r.gain.toFixed(2);
+        dom.metricP1.textContent = r.impulsePole.toFixed(4);
+        dom.metricP2.textContent = r.bilinearPole.toFixed(4);
+
+        dom.impulseFormula.innerHTML = polynomialHtml("impulse", r);
+        dom.bilinearFormula.innerHTML = polynomialHtml("bilinear", r);
+        dom.impulsePoleText.textContent = r.impulsePole.toFixed(4);
+        dom.bilinearPoleText.textContent = r.bilinearPole.toFixed(4);
+        dom.impulseCutoffText.textContent = `${r.impulseCutoffRatio.toFixed(4)}π`;
+        dom.bilinearCutoffText.textContent = `${r.bilinearCutoffRatio.toFixed(4)}π`;
+
+        renderAnalog(r);
+        renderDigital(r);
+        renderMapping(r);
+        renderPoles(r);
+        window.__lastResult = r;
+      }
+
+      function stopScan() {
+        if (scanTimer !== null) {
+          window.clearInterval(scanTimer);
+          scanTimer = null;
+        }
+        dom.scanButton.setAttribute("aria-pressed", "false");
+        dom.scanText.textContent = "自动扫描参数";
+        dom.scanIcon.innerHTML = '<path d="M8 5l11 7-11 7V5z" fill="currentColor"></path>';
+      }
+
+      function startScan() {
+        if (scanTimer !== null) { stopScan(); return; }
+        state.preset = "";
+        dom.scanButton.setAttribute("aria-pressed", "true");
+        dom.scanText.textContent = "暂停自动扫描";
+        dom.scanIcon.innerHTML = '<path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>';
+        scanStart = performance.now();
+        const duration = 14000;
+        scanTimer = window.setInterval(() => {
+          const phase = ((performance.now() - scanStart) % duration) / duration;
+          const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+          if (state.mode === "digital") {
+            state.target = 0.2 + 0.62 * wave;
+          } else {
+            state.T = 0.5 + 2.5 * wave;
+          }
+          syncControls();
+          render();
+        }, 70);
+      }
+
+      function applyPreset(name) {
+        stopScan();
+        Object.assign(state, DEFAULTS, { preset: name });
+        if (name === "aliasing") {
+          Object.assign(state, { T: 3, omegaC: 2, gain: 1, mode: "analog" });
+        } else if (name === "example") {
+          Object.assign(state, { T: 2, omegaC: 0.5, gain: 3, mode: "analog" });
+        }
+        syncControls();
+        render();
+      }
+
+      function applyQueryState() {
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get("state");
+        if (!requested) return;
+        if (["default", "aliasing", "example"].includes(requested)) {
+          applyPreset(requested);
+        } else if (requested === "digitalPrewarp" || requested === "digitalNoPrewarp") {
+          stopScan();
+          Object.assign(state, DEFAULTS, {
+            mode: "digital", T: 1, gain: 1, target: 0.8,
+            prewarp: requested === "digitalPrewarp", preset: ""
+          });
+          syncControls();
+          render();
+        }
+      }
+
+      // ---------- 交互事件 ----------
+      dom.tSlider.addEventListener("input", (event) => {
+        stopScan(); state.T = Number(event.target.value); state.preset = "";
+        syncControls(); render();
+      });
+      dom.ocSlider.addEventListener("input", (event) => {
+        stopScan(); state.omegaC = Number(event.target.value); state.preset = "";
+        syncControls(); render();
+      });
+      dom.targetSlider.addEventListener("input", (event) => {
+        stopScan(); state.target = Number(event.target.value); state.preset = "";
+        syncControls(); render();
+      });
+      dom.gainSlider.addEventListener("input", (event) => {
+        stopScan(); state.gain = Number(event.target.value); state.preset = "";
+        syncControls(); render();
+      });
+      dom.prewarpToggle.addEventListener("change", (event) => {
+        stopScan(); state.prewarp = event.target.checked; state.preset = "";
+        syncControls(); render();
+      });
+      modeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          if (state.mode === button.dataset.mode) return;
+          stopScan();
+          state.mode = button.dataset.mode;
+          state.preset = "";
+          syncControls();
+          render();
+        });
+      });
+      presetButtons.forEach((button) => {
+        button.addEventListener("click", () => applyPreset(button.dataset.preset));
+      });
+      dom.scanButton.addEventListener("click", startScan);
+      dom.resetButton.addEventListener("click", () => applyPreset("default"));
+      document.addEventListener("toggle", () => {}, true);
+      window.addEventListener("resize", () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(render, 100);
+      });
+
+      // ---------- 自动布局审计：用 Range 的真实文字边界检测重叠/越界 ----------
+      function collectTextRects() {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            const parent = node.parentElement;
+            if (!parent || parent.closest("script,style,title,#auditResult,[hidden]")) return NodeFilter.FILTER_REJECT;
+            const style = getComputedStyle(parent);
+            if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        const rects = [];
+        let node;
+        let nodeId = 0;
+        while ((node = walker.nextNode())) {
+          nodeId += 1;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) {
+            if (rect.width > 1 && rect.height > 1) {
+              rects.push({
+                nodeId,
+                text: node.nodeValue.trim().replace(/\s+/g, " ").slice(0, 44),
+                x0: rect.left, y0: rect.top, x1: rect.right, y1: rect.bottom
+              });
+            }
+          }
+          range.detach?.();
+        }
+        return rects;
+      }
+
+      function overlapAmount(a, b) {
+        return {
+          x: Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0),
+          y: Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)
+        };
+      }
+
+      function runAudit() {
+        const errors = [];
+        const viewportWidth = document.documentElement.clientWidth;
+        const tolerance = 1.2;
+        const textRects = collectTextRects();
+        textRects.forEach((rect) => {
+          if (rect.x0 < -1 || rect.x1 > viewportWidth + 1) {
+            errors.push(`文字横向越界: ${rect.text}`);
+          }
+        });
+        for (let i = 0; i < textRects.length; i += 1) {
+          for (let j = i + 1; j < textRects.length; j += 1) {
+            if (textRects[i].nodeId === textRects[j].nodeId) continue;
+            const ov = overlapAmount(textRects[i], textRects[j]);
+            if (ov.x > tolerance && ov.y > tolerance) {
+              errors.push(`文字重叠: ${textRects[i].text} <-> ${textRects[j].text}`);
+            }
+          }
+        }
+        const selectors = [
+          ".hero", ".overview-card", ".control-panel", ".plot-panel", ".chart-card",
+          ".status-banner", ".method-card", ".principle-card", ".insight-bar"
+        ];
+        const blocks = selectors.flatMap((selector) => [...document.querySelectorAll(selector)]);
+        blocks.forEach((element) => {
+          const rect = element.getBoundingClientRect();
+          if (rect.left < -1 || rect.right > viewportWidth + 1) {
+            errors.push(`区块横向越界: ${element.className}`);
+          }
+        });
+        const chartCards = [...document.querySelectorAll(".chart-card")];
+        for (let i = 0; i < chartCards.length; i += 1) {
+          for (let j = i + 1; j < chartCards.length; j += 1) {
+            const ov = overlapAmount(chartCards[i].getBoundingClientRect(), chartCards[j].getBoundingClientRect());
+            if (ov.x > 1 && ov.y > 1) errors.push(`图表卡片重叠: ${i + 1} <-> ${j + 1}`);
+          }
+        }
+        const statusRect = dom.statusBanner.getBoundingClientRect();
+        chartCards.forEach((card, index) => {
+          const ov = overlapAmount(statusRect, card.getBoundingClientRect());
+          if (ov.x > 1 && ov.y > 1) errors.push(`状态条侵入图表卡: ${index + 1}`);
+        });
+        const circles = [...document.querySelectorAll("#poleChart circle")].map((node) => node.getBoundingClientRect());
+        if (circles.length < 2) errors.push("极点图缺少单位圆或数据点");
+
+        const result = {
+          ok: errors.length === 0,
+          errors,
+          viewport: `${viewportWidth}x${window.innerHeight}`,
+          textNodes: textRects.length,
+          charts: chartCards.length,
+          state: state.mode,
+          preset: state.preset
+        };
+        $("auditResult").textContent = JSON.stringify(result);
+        document.title = errors.length === 0 ? "AUDIT_OK" : `AUDIT_FAIL_${errors.length}`;
+        return result;
+      }
+
+      window.__runAudit = runAudit;
+      window.__testState = applyPreset;
+      window.__render = render;
+
+      applyQueryState();
+      if (!new URLSearchParams(window.location.search).has("state")) {
+        syncControls();
+        render();
+      }
+      if (new URLSearchParams(window.location.search).has("audit")) {
+        window.setTimeout(runAudit, 120);
+      }
+    })();
+  </script>
+</body>
+</html>
