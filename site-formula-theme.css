@@ -103,6 +103,7 @@
   padding: .18em .08em;
   margin: -.18em 0;
   line-height: normal;
+  text-indent: 0;
 }
 
 .lesson-body .inline-formula > math {
