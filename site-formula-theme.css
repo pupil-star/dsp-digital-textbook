@@ -111,6 +111,13 @@
   padding-right: 2px;
 }
 
+.lesson-body .inline-formula-break {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: .55em 0;
+}
+
 .lesson-body table .formula-code math {
   font-size: 1.08em;
 }
@@ -123,6 +130,29 @@
 }
 
 .lesson-body math[display="block"] {
+  display: block math;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.lesson-body .math-block-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.lesson-body p:has(> math[display="block"]) {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.lesson-body p {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;

@@ -184,6 +184,13 @@ function renderLesson(lesson) {
 
 function prepareMathFormulas(container) {
   if (!container) return;
+  for (const math of $$('math[display="block"]', container)) {
+    if (math.closest(".formula-code, .formula-math")) continue;
+    const wrapper = document.createElement("span");
+    wrapper.className = "math-block-scroll";
+    math.before(wrapper);
+    wrapper.appendChild(math);
+  }
   const formulas = $$(".formula-code", container);
   for (const formula of formulas) {
     const isBlock = Boolean(formula.closest(".formula-block"));
@@ -194,7 +201,12 @@ function prepareMathFormulas(container) {
       continue;
     }
     math.setAttribute("display", isBlock ? "block" : "inline");
-    if (!isBlock) formula.classList.add("inline-formula");
+    if (!isBlock) {
+      formula.classList.add("inline-formula");
+      if (formula.getBoundingClientRect().right > document.documentElement.clientWidth - 12) {
+        formula.classList.add("inline-formula-break");
+      }
+    }
   }
 }
 
