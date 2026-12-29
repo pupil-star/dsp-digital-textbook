@@ -683,6 +683,39 @@ main:focus {
   width: 100%;
 }
 
+/* 重点教材插图在桌面端适度突破正文栏宽；竖长流程图保持可读的本色宽度。 */
+@media (min-width: 1100px) {
+  .lesson-body figure.image-figure.figure-enlarge {
+    --wide-figure-width: min(1080px, calc(100vw - var(--sidebar-width) - 5rem));
+    width: var(--wide-figure-width);
+    max-width: none;
+    margin-left: calc((810px - var(--wide-figure-width)) / 2);
+    margin-right: calc((810px - var(--wide-figure-width)) / 2);
+  }
+
+  .lesson-body figure.figure-enlarge .image-display img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+  }
+
+}
+
+/* 1800px 以下暂时收起右侧小节导航，避免宽图与固定导航栏相交。 */
+@media (min-width: 1100px) and (max-width: 1799px) {
+  body:has(.lesson-body figure.figure-enlarge) .reading-aside {
+    display: none;
+  }
+}
+
+.lesson-body figure.figure-tall .image-display img {
+  width: min(480px, 100%);
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+}
+
 .image-group {
   --image-columns: 2;
   --image-gap: 1.5rem;
