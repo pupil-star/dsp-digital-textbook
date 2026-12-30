@@ -23,6 +23,8 @@
  * - placement：可选 before（插到目标之前）或 after（默认，插到目标之后）
  */
 window.DSP_VIDEO_MAP = window.DSP_VIDEO_MAP || {};
+// 视频按需从全球 CDN 加载（固定到已优化资源版本）；失败时自动回退 GitHub Pages。
+window.DSP_VIDEO_CDN_BASE = "https://cdn.jsdelivr.net/gh/pupil-star/dsp-digital-textbook@10b1f9af1c6120ff2f902568e843d8394b1a9e3f/";
 window.DSP_VIDEO_MAP["ch2-1"] = [
   {
     src: "assets/videos/2.1.1 模数转换器的基本构成.mp4",

@@ -305,6 +305,9 @@ function applyVideoMap(lesson) {
         const shell = document.createElement("div");
     shell.className = "video-shell";
     shell.dataset.src = entry.src;
+    if (location.protocol === "https:" && window.DSP_VIDEO_CDN_BASE) {
+      shell.dataset.cdnSrc = `${window.DSP_VIDEO_CDN_BASE}${entry.src}`;
+    }
     if (entry.poster) shell.dataset.poster = entry.poster;
 
     const facade = document.createElement("button");
@@ -367,7 +370,7 @@ document.addEventListener("click", (event) => {
   const shell = facade.closest(".video-shell");
   const video = document.createElement("video");
 
-  video.src = shell.dataset.src;
+  video.src = shell.dataset.cdnSrc || shell.dataset.src;
   video.controls = true;
   video.playsInline = true;
   video.preload = "auto";
@@ -375,6 +378,15 @@ document.addEventListener("click", (event) => {
   if (shell.dataset.poster) {
     video.poster = shell.dataset.poster;
   }
+
+  // CDN 不可达时无缝回退到 GitHub Pages 同源视频。
+  video.addEventListener("error", () => {
+    if (!shell.dataset.cdnSrc || video.dataset.fallbackTried) return;
+    video.dataset.fallbackTried = "1";
+    video.src = shell.dataset.src;
+    video.load();
+    video.play().catch(() => {});
+  }, { once: true });
 
   shell.replaceChildren(video);
   video.play().catch(() => {
