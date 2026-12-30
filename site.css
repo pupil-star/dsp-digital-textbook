@@ -1410,6 +1410,17 @@ dialog .dialog-actions {
   vertical-align: middle;
 }
 
+/* 与 Word 表 6.1 第一列一致：情况Ⅰ～Ⅳ 自上而下竖排，字形保持正立。 */
+.lesson-body .source-table.table-6-1 td:first-child:not([colspan]) p {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  width: fit-content;
+  margin: 0 auto !important;
+  line-height: 1.25;
+  letter-spacing: .04em;
+}
+
 .table-6-1 .table61-col-label { width: 6%; }
 .table-6-1 .table61-col-phase { width: 32.5%; }
 .table-6-1 .table61-col-zero { width: 29.5%; }
