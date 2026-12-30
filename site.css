@@ -702,31 +702,31 @@ main:focus {
 }
 
 /* 第六章：正文宽 415.6pt */
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image2.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image34.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image167.png"]) { --word-figure-width: 716px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image420.png"]) { --word-figure-width: 744px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_1.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_2.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image2.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image34.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image167.webp"]) { --word-figure-width: 716px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image420.webp"]) { --word-figure-width: 744px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_1.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_2.webp"]) { --word-figure-width: 810px; }
 
 /* 第七章：正文宽 415.3pt */
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image12.png"]) { --word-figure-width: 807px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image56.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image63.png"]) { --word-figure-width: 509px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image154.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image175.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image200.png"]) { --word-figure-width: 810px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image240.png"]) { --word-figure-width: 490px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image259.png"]) { --word-figure-width: 809px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image12.webp"]) { --word-figure-width: 807px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image56.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image63.webp"]) { --word-figure-width: 509px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image154.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image175.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image200.webp"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image240.webp"]) { --word-figure-width: 490px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image259.webp"]) { --word-figure-width: 809px; }
 
 /* 第八章：正文宽 415.3pt；竖长流程图同样遵循 Word 中的窄幅尺寸。 */
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image22.png"]) { --word-figure-width: 443px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image46.png"]) { --word-figure-width: 253px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image47.png"]) { --word-figure-width: 456px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image51.png"]) { --word-figure-width: 384px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image59.png"]) { --word-figure-width: 601px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image95.png"]) { --word-figure-width: 213px; }
-.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image130.png"]) { --word-figure-width: 102px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image22.webp"]) { --word-figure-width: 443px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image46.webp"]) { --word-figure-width: 253px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image47.webp"]) { --word-figure-width: 456px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image51.webp"]) { --word-figure-width: 384px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image59.webp"]) { --word-figure-width: 601px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image95.webp"]) { --word-figure-width: 213px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image130.webp"]) { --word-figure-width: 102px; }
 
 .image-group {
   --image-columns: 2;
@@ -1437,16 +1437,16 @@ dialog .dialog-actions {
   object-fit: contain;
 }
 
-.lesson-body img.table61-figure[src="assets/ch6/image144.png"] { --table61-width: 253px; }
-.lesson-body img.table61-figure[src="assets/ch6/image146.png"] { --table61-width: 210px; }
-.lesson-body img.table61-figure[src="assets/ch6/image147.png"] { --table61-width: 253px; }
-.lesson-body img.table61-figure[src="assets/ch6/image148.png"] { --table61-width: 225px; }
-.lesson-body img.table61-figure[src="assets/ch6/image149.png"] { --table61-width: 238px; }
-.lesson-body img.table61-figure[src="assets/ch6/image151.png"] { --table61-width: 266px; }
-.lesson-body img.table61-figure[src="assets/ch6/image152.png"] { --table61-width: 225px; }
-.lesson-body img.table61-figure[src="assets/ch6/image153.png"] { --table61-width: 253px; }
-.lesson-body img.table61-figure[src="assets/ch6/image154.png"] { --table61-width: 238px; }
-.lesson-body img.table61-figure[src="assets/ch6/image155.png"] { --table61-width: 266px; }
+.lesson-body img.table61-figure[src="assets/ch6/image144.webp"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image146.webp"] { --table61-width: 210px; }
+.lesson-body img.table61-figure[src="assets/ch6/image147.webp"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image148.webp"] { --table61-width: 225px; }
+.lesson-body img.table61-figure[src="assets/ch6/image149.webp"] { --table61-width: 238px; }
+.lesson-body img.table61-figure[src="assets/ch6/image151.webp"] { --table61-width: 266px; }
+.lesson-body img.table61-figure[src="assets/ch6/image152.webp"] { --table61-width: 225px; }
+.lesson-body img.table61-figure[src="assets/ch6/image153.webp"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image154.webp"] { --table61-width: 238px; }
+.lesson-body img.table61-figure[src="assets/ch6/image155.webp"] { --table61-width: 266px; }
 
 .video-figure {
   width: min(100%, 880px);
@@ -1459,6 +1459,9 @@ dialog .dialog-actions {
 }
 
 .video-facade {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 16 / 9;
   padding: 0;
@@ -1473,6 +1476,29 @@ dialog .dialog-actions {
   gap: .65rem;
   cursor: pointer;
   transition: filter .2s ease, transform .2s ease;
+}
+
+.video-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.video-facade:has(.video-poster)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #16082180 0%, #24093673 100%);
+}
+
+.video-facade > :not(.video-poster) {
+  position: relative;
+  z-index: 2;
 }
 
 .video-facade:hover {

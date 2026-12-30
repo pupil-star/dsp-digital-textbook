@@ -314,7 +314,11 @@ function applyVideoMap(lesson) {
       "aria-label",
       `播放视频${entry.title ? `：${entry.title}` : ""}`
     );
+    const posterMarkup = entry.poster
+      ? `<img class="video-poster" src="${escapeHtml(entry.poster)}" alt="" loading="lazy" decoding="async">`
+      : "";
     facade.innerHTML = `
+      ${posterMarkup}
       <span class="video-play-icon" aria-hidden="true">▶</span>
       <strong>点击播放</strong>
       <small>点击后加载视频</small>
@@ -393,6 +397,13 @@ function setupReadingTracking() {
     });
   }, { rootMargin: "-120px 0px -70% 0px", threshold: 0 });
   headings.forEach((heading) => headingObserver.observe(heading));
+}
+
+// 仅 HTTPS 线上环境启用静态资源缓存；本地 file:// 打开不受影响。
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }, { once: true });
 }
 
 function stopReadingTracking() {
