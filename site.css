@@ -683,38 +683,50 @@ main:focus {
   width: 100%;
 }
 
-/* 重点教材插图在桌面端适度突破正文栏宽；竖长流程图保持可读的本色宽度。 */
-@media (min-width: 1100px) {
-  .lesson-body figure.image-figure.figure-enlarge {
-    --wide-figure-width: min(1080px, calc(100vw - var(--sidebar-width) - 5rem));
-    width: var(--wide-figure-width);
-    max-width: none;
-    margin-left: calc((810px - var(--wide-figure-width)) / 2);
-    margin-right: calc((810px - var(--wide-figure-width)) / 2);
-  }
-
-  .lesson-body figure.figure-enlarge .image-display img {
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: none;
-  }
-
+/*
+ * 重点插图按 Word 文档中的实际显示宽度排版：
+ * 网页正文栏 810px 对应 Word 正文宽度约 415.3pt，图像等比缩放且绝不突破正文栏。
+ */
+.lesson-body figure.image-figure.figure-enlarge {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
-/* 1800px 以下暂时收起右侧小节导航，避免宽图与固定导航栏相交。 */
-@media (min-width: 1100px) and (max-width: 1799px) {
-  body:has(.lesson-body figure.figure-enlarge) .reading-aside {
-    display: none;
-  }
-}
-
-.lesson-body figure.figure-tall .image-display img {
-  width: min(480px, 100%);
+.lesson-body figure.figure-enlarge .image-display img {
+  width: min(100%, var(--word-figure-width, 100%));
   max-width: 100%;
   height: auto;
   max-height: none;
 }
+
+/* 第六章：正文宽 415.6pt */
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image2.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image34.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image167.png"]) { --word-figure-width: 716px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image420.png"]) { --word-figure-width: 744px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_1.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch6/image525_2.png"]) { --word-figure-width: 810px; }
+
+/* 第七章：正文宽 415.3pt */
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image12.png"]) { --word-figure-width: 807px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image56.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image63.png"]) { --word-figure-width: 509px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image154.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image175.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image200.png"]) { --word-figure-width: 810px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image240.png"]) { --word-figure-width: 490px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch7/image259.png"]) { --word-figure-width: 809px; }
+
+/* 第八章：正文宽 415.3pt；竖长流程图同样遵循 Word 中的窄幅尺寸。 */
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image22.png"]) { --word-figure-width: 443px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image46.png"]) { --word-figure-width: 253px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image47.png"]) { --word-figure-width: 456px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image51.png"]) { --word-figure-width: 384px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image59.png"]) { --word-figure-width: 601px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image95.png"]) { --word-figure-width: 213px; }
+.lesson-body figure.figure-enlarge:has(img[src="assets/ch8/image130.png"]) { --word-figure-width: 102px; }
 
 .image-group {
   --image-columns: 2;
