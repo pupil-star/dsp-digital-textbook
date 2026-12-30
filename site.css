@@ -1394,6 +1394,49 @@ dialog .dialog-actions {
   line-height: 1.65;
 }
 
+/*
+ * 表 6.1：Word 中各单元格里的响应图/结构图不是行内公式。
+ * 列宽按原表比例设置，图像按 Word 显示尺寸等比换算到 810px 正文宽。
+ */
+.lesson-body .source-table.table-6-1 {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 760px;
+}
+
+.lesson-body .source-table.table-6-1 th,
+.lesson-body .source-table.table-6-1 td {
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.table-6-1 .table61-col-label { width: 6%; }
+.table-6-1 .table61-col-phase { width: 32.5%; }
+.table-6-1 .table61-col-zero { width: 29.5%; }
+.table-6-1 .table61-col-magnitude { width: 32%; }
+
+.lesson-body .source-table.table-6-1 img.table61-figure {
+  display: block !important;
+  width: min(100%, var(--table61-width, 100%)) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  object-fit: contain;
+}
+
+.lesson-body img.table61-figure[src="assets/ch6/image144.png"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image146.png"] { --table61-width: 210px; }
+.lesson-body img.table61-figure[src="assets/ch6/image147.png"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image148.png"] { --table61-width: 225px; }
+.lesson-body img.table61-figure[src="assets/ch6/image149.png"] { --table61-width: 238px; }
+.lesson-body img.table61-figure[src="assets/ch6/image151.png"] { --table61-width: 266px; }
+.lesson-body img.table61-figure[src="assets/ch6/image152.png"] { --table61-width: 225px; }
+.lesson-body img.table61-figure[src="assets/ch6/image153.png"] { --table61-width: 253px; }
+.lesson-body img.table61-figure[src="assets/ch6/image154.png"] { --table61-width: 238px; }
+.lesson-body img.table61-figure[src="assets/ch6/image155.png"] { --table61-width: 266px; }
+
 .video-figure {
   width: min(100%, 880px);
   margin: 1.8rem auto;
